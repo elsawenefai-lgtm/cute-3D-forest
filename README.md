@@ -1,5 +1,7 @@
 # 粉粉森林小島 · Cute 3D Forest
 
+🌸 **線上試玩：https://elsawenefai-lgtm.github.io/cute-3D-forest/**
+
 溫暖粉色系的 Low-Poly 3D 互動森林小島，全部用程式碼生成幾何體，不需要任何 3D 模型檔。
 
 技術：Vite + React + TypeScript + three.js + @react-three/fiber + @react-three/drei
