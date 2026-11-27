@@ -1,0 +1,96 @@
+import { useSyncExternalStore } from 'react'
+import { DEFAULT_LOOKS, type Gender, type Look } from './look'
+
+export type SceneId = 'outdoor' | 'indoor'
+export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress'
+
+export interface AppState {
+  scene: SceneId
+  /** 這次進入場景的方式，決定小人物出現在哪裡 */
+  entry: 'start' | 'fromIndoor' | 'fromOutdoor'
+  fading: boolean
+  gender: Gender
+  looks: Record<Gender, Look>
+  panel: 'none' | 'wardrobe'
+  activity: Activity
+  toast: string | null
+}
+
+const SAVE_KEY = 'cute-forest-character-v1'
+
+function load(): Pick<AppState, 'gender' | 'looks'> {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY)
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<AppState>
+      if (saved.gender && saved.looks?.boy && saved.looks?.girl) {
+        return {
+          gender: saved.gender,
+          looks: { boy: { ...DEFAULT_LOOKS.boy, ...saved.looks.boy }, girl: { ...DEFAULT_LOOKS.girl, ...saved.looks.girl } },
+        }
+      }
+    }
+  } catch {
+    /* 無法讀取就用預設值 */
+  }
+  return { gender: 'girl', looks: DEFAULT_LOOKS }
+}
+
+let state: AppState = {
+  scene: 'outdoor',
+  entry: 'start',
+  fading: false,
+  activity: 'idle',
+  panel: 'none',
+  toast: null,
+  ...load(),
+}
+
+const listeners = new Set<() => void>()
+
+export const appStore = {
+  get: () => state,
+  set(patch: Partial<AppState>) {
+    state = { ...state, ...patch }
+    listeners.forEach((l) => l())
+    if ('gender' in patch || 'looks' in patch) {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ gender: state.gender, looks: state.looks }))
+      } catch {
+        /* 無法儲存也沒關係 */
+      }
+    }
+  },
+  subscribe(l: () => void) {
+    listeners.add(l)
+    return () => {
+      listeners.delete(l)
+    }
+  },
+}
+
+export function useApp<T>(selector: (s: AppState) => T): T {
+  return useSyncExternalStore(appStore.subscribe, () => selector(appStore.get()))
+}
+
+export function updateLook(patch: Partial<Look>) {
+  const { gender, looks } = appStore.get()
+  appStore.set({ looks: { ...looks, [gender]: { ...looks[gender], ...patch } } })
+}
+
+let toastTimer = 0
+export function showToast(text: string, ms = 2400) {
+  appStore.set({ toast: text })
+  window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => appStore.set({ toast: null }), ms)
+}
+
+/** 淡出 → 換場景 → 淡入 */
+export function goToScene(scene: SceneId) {
+  if (state.fading || state.scene === scene) return
+  appStore.set({ fading: true, panel: 'none' })
+  window.setTimeout(() => {
+    appStore.set({ scene, entry: scene === 'indoor' ? 'fromOutdoor' : 'fromIndoor' })
+    window.setTimeout(() => appStore.set({ fading: false }), 150)
+  }, 480)
+}
