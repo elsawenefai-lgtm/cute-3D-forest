@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { Billboard } from '@react-three/drei'
 import { sceneState, updateSceneState } from '../lib/state'
 
 /** 每幀推進白天 / 黃昏 / 夜晚的過渡（室內外都需要） */
@@ -34,7 +35,7 @@ function SkyDome() {
           varying vec3 vPos;
           void main() {
             float h = normalize(vPos).y;
-            float k = smoothstep(-0.25, 0.75, h);
+            float k = smoothstep(-0.15, 0.45, h);
             gl_FragColor = vec4(mix(uBottom, uTop, k), 1.0);
             #include <colorspace_fragment>
           }
@@ -83,7 +84,7 @@ function Stars({ count = 260 }) {
   return <points geometry={geometry} material={material} frustumCulled={false} />
 }
 
-const cloudGeo = new THREE.IcosahedronGeometry(1, 1)
+const cloudGeo = new THREE.IcosahedronGeometry(1, 3)
 
 const CLOUDS = [
   { r: 24, y: 7.5, a: 0.3, s: 1.6, speed: 0.018 },
@@ -100,13 +101,16 @@ const PUFFS: [number, number, number, number][] = [
   [-1.05, -0.2, -0.05, 0.7],
   [0.45, 0.4, -0.2, 0.7],
   [-0.4, 0.25, 0.35, 0.6],
+  [1.7, -0.35, 0, 0.5],
+  [-1.65, -0.35, 0.1, 0.48],
+  [0.1, -0.3, 0.55, 0.62],
 ]
 
 function Clouds() {
   const refs = useRef<THREE.Group[]>([])
   // 每朵雲一個材質，靠近鏡頭時淡出，避免穿過畫面
   const mats = useMemo(
-    () => CLOUDS.map(() => new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, transparent: true })),
+    () => CLOUDS.map(() => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, transparent: true, emissive: new THREE.Color('#ffe6f2'), emissiveIntensity: 0.25 })),
     [],
   )
   useFrame(({ clock, camera }) => {
@@ -143,6 +147,14 @@ function Clouds() {
   )
 }
 
+/** 新月形狀：大圓扣掉一個偏移的圓 */
+const moonGeo = (() => {
+  const s = new THREE.Shape()
+  s.absarc(0, 0, 3, Math.PI * 0.32, Math.PI * 1.68 + Math.PI * 2 * 0, false)
+  s.absarc(1.35, 0.55, 2.55, Math.PI * 1.45, Math.PI * 0.62, true)
+  return new THREE.ShapeGeometry(s, 32)
+})()
+
 /** 天空、光照、雲、星星：依照 sceneState 平滑過渡 */
 export function Atmosphere() {
   const scene = useThree((s) => s.scene)
@@ -175,10 +187,12 @@ export function Atmosphere() {
       <SkyDome />
       <Stars />
       <Clouds />
-      <mesh position={[-30, 26, -38]}>
-        <sphereGeometry args={[2.6, 24, 16]} />
-        <meshBasicMaterial ref={orb} toneMapped={false} fog={false} />
-      </mesh>
+      {/* 彎彎的月亮 */}
+      <Billboard position={[-30, 26, -38]}>
+        <mesh geometry={moonGeo}>
+          <meshBasicMaterial ref={orb} toneMapped={false} fog={false} />
+        </mesh>
+      </Billboard>
       <ambientLight ref={ambient} />
       <hemisphereLight ref={hemi} />
       <directionalLight

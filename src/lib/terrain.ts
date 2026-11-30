@@ -59,7 +59,8 @@ export function flatMat(color: string, roughness = 0.85) {
   const key = color + roughness
   let m = matCache.get(key)
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness, flatShading: true })
+    // 柔和的黏土質感：平滑著色
+    m = new THREE.MeshStandardMaterial({ color, roughness })
     matCache.set(key, m)
   }
   return m
@@ -82,7 +83,6 @@ export function glowMat(color: string, roughness = 0.85) {
   return new THREE.MeshStandardMaterial({
     color,
     roughness,
-    flatShading: true,
     emissive: new THREE.Color(color),
     emissiveIntensity: 0,
   })

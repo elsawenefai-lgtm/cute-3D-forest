@@ -118,7 +118,7 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
           <Sparkles size={16} className="hint__sparkle" />
           <span>{indoor ? '點衣櫃換裝、小床睡覺、茶几吃點心，點門就能出去！' : '點草地讓小人物走路，點小木屋就能進門！'}</span>
           <span className="hint__sub">
-            <MousePointerClick size={13} /> {indoor ? '書櫃可以看書 · 電腦桌可以打電腦' : '也試試點小樹、小動物和水面'}
+            <MousePointerClick size={13} /> {indoor ? '書櫃可以看書 · 電腦桌可以打電腦' : '也試試點小樹、小動物、信箱和小水池'}
           </span>
         </div>
       )}

@@ -7,10 +7,12 @@ import { groundHeight } from '../lib/terrain'
 import { isTap } from '../lib/interaction'
 import { Atmosphere } from './Atmosphere'
 import { Island, IslandRoot, Shadowed } from './Island'
-import { Water } from './Water'
+import { Sparkles } from '@react-three/drei'
 import { TREES, Trees } from './Trees'
-import { CABIN, Cabin, D, cabinPoint } from './Cabin'
+import { Cabin } from './Cabin'
+import { CABIN, D, cabinPoint } from '../lib/cabinLayout'
 import { Decorations } from './Decorations'
+import { CabinYard, POND, YARD_OBSTACLES, YARD_R } from './CabinYard'
 import { Animals } from './Animals'
 import { Fireflies } from './Particles'
 import { Character, WalkMarker } from './Character'
@@ -21,7 +23,7 @@ let cachedObstacles: Circle[] | null = null
 /** 延遲建立，避免模組循環載入時讀到未初始化的常數 */
 function obstacles() {
   if (!cachedObstacles) {
-    cachedObstacles = [{ x: CABIN.x, z: CABIN.z, r: 1.5 }, ...TREES.map((t) => ({ x: t.x, z: t.z, r: 0.5 * t.s + 0.1 }))]
+    cachedObstacles = [{ x: CABIN.x, z: CABIN.z, r: YARD_R }, { x: POND.x, z: POND.z, r: POND.r + 0.15 }, ...YARD_OBSTACLES, ...TREES.map((t) => ({ x: t.x, z: t.z, r: 0.5 * t.s + 0.1 }))]
   }
   return cachedObstacles
 }
@@ -37,8 +39,8 @@ export function enterCabin() {
   const front = cabinPoint(0, D / 2 + 0.85)
   const inside = cabinPoint(0, D / 2 - 0.3)
   const path = planPath(player.pos, front, obstacles(), clampIsland)
-  // 最後一段直接走到門前（門前的點在小屋的障礙圓邊緣）
-  path[path.length - 1] = front
+  // 規劃的終點會被推到圍籬範圍外的正前方，最後再直直走到門前
+  path.push(front)
   walkTo(
     path,
     () => {
@@ -52,13 +54,22 @@ export function enterCabin() {
   )
 }
 
+/** 角色在圍籬內（小屋門前）時，先從前院開口走出去再繞路 */
+function planFrom(from: THREE.Vector3, to: THREE.Vector3) {
+  if (Math.hypot(from.x - CABIN.x, from.z - CABIN.z) < YARD_R) {
+    const gate = cabinPoint(0, YARD_R + 0.12)
+    return [gate, ...planPath(gate, to, obstacles(), clampIsland)]
+  }
+  return planPath(from, to, obstacles(), clampIsland)
+}
+
 function onGroundClick(e: ThreeEvent<MouseEvent>) {
   e.stopPropagation()
   if (!isTap(e)) return
   const p = e.object.worldToLocal(e.point.clone())
   const [x, z] = clampIsland([p.x, p.z])
   showMarker(new THREE.Vector3(x, 0, z))
-  walkTo(planPath(player.pos, new THREE.Vector3(x, 0, z), obstacles(), clampIsland))
+  walkTo(planFrom(player.pos, new THREE.Vector3(x, 0, z)))
 }
 
 /** 戶外的漂浮森林小島 */
@@ -84,16 +95,18 @@ export function Outdoor() {
       <Atmosphere />
       <IslandRoot>
         <Island onGroundClick={onGroundClick} />
-        <Water />
         <Shadowed>
           <Trees />
           <Cabin />
+          <CabinYard />
           <Decorations />
           <Animals />
         </Shadowed>
         <Character scale={0.55} speed={1.6} heightAt={groundHeight} />
         <WalkMarker heightAt={groundHeight} />
         <Fireflies />
+        {/* 小島周圍閃閃發亮的光點 */}
+        <Sparkles count={70} scale={[15, 6, 15]} position={[0, 2.6, 0]} size={3.2} speed={0.25} opacity={0.9} color="#fff6d6" />
       </IslandRoot>
     </>
   )

@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { ISLAND_RADIUS, flatMat, groundHeight, hash, jitter } from '../lib/terrain'
+import { sceneState } from '../lib/state'
 import { blockPointer } from '../lib/interaction'
 
 /** 讓整座島緩慢上下漂浮 */
@@ -30,102 +31,165 @@ export function Shadowed({ children }: { children: ReactNode }) {
   return <group ref={ref}>{children}</group>
 }
 
-const GRASS = ['#9fe08c', '#93d982', '#a9e698', '#8ed37e', '#b3ea9f']
+const GRASS = ['#bfe6ac', '#b6e2a3', '#c7eab5', '#b0dd9d']
 
-/** 起伏的低多邊形草地 */
+/** 柔和起伏的黏土草地（平滑著色） */
 function Ground({ onClick }: { onClick?: (e: ThreeEvent<MouseEvent>) => void }) {
   const geometry = useMemo(() => {
-    let g: THREE.BufferGeometry = new THREE.RingGeometry(0.001, ISLAND_RADIUS, 44, 11)
-    g.rotateX(-Math.PI / 2)
-    const pos = g.attributes.position as THREE.BufferAttribute
+
+
+
+    const r = new THREE.RingGeometry(0.001, ISLAND_RADIUS, 96, 24)
+    r.rotateX(-Math.PI / 2)
+    const pos = r.attributes.position as THREE.BufferAttribute
+    const colors = new Float32Array(pos.count * 3)
+    const c = new THREE.Color()
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)
       const z = pos.getZ(i)
-      // 稍微打亂內部頂點，讓三角面更自然
-      const r = Math.hypot(x, z)
-      if (r > 0.2 && r < ISLAND_RADIUS - 0.05) {
-        const jx = (hash(Math.round(x * 50), Math.round(z * 50), 1) - 0.5) * 0.25
-        const jz = (hash(Math.round(x * 50), Math.round(z * 50), 2) - 0.5) * 0.25
-        pos.setX(i, x + jx)
-        pos.setZ(i, z + jz)
-      }
-      pos.setY(i, groundHeight(pos.getX(i), pos.getZ(i)))
+      const y = groundHeight(x, z)
+      pos.setY(i, y)
+      const n = hash(Math.round(x * 3), Math.round(z * 3), 3)
+      c.set(GRASS[Math.floor(n * GRASS.length)]).offsetHSL(0, 0, y * 0.1)
+      c.toArray(colors, i * 3)
     }
-    g = g.toNonIndexed()
-    const p = g.attributes.position as THREE.BufferAttribute
-    const colors = new Float32Array(p.count * 3)
-    const c = new THREE.Color()
-    for (let i = 0; i < p.count; i += 3) {
-      const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3
-      const cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3
-      const cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3
-      c.set(GRASS[Math.floor(hash(cx * 10, cz * 10, 3) * GRASS.length)])
-      c.offsetHSL(0, 0, cy * 0.12)
-      for (let k = 0; k < 3; k++) c.toArray(colors, (i + k) * 3)
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    g.computeVertexNormals()
-    return g
+    r.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    r.computeVertexNormals()
+    return r
   }, [])
 
   return (
+    <mesh geometry={geometry} receiveShadow {...blockPointer} onClick={onClick ?? blockPointer.onClick}>
+      <meshStandardMaterial vertexColors roughness={0.95} />
+    </mesh>
+  )
+}
+
+/** 用旋轉剖面做出圓潤的黏土外型；drip 讓下緣像糖霜一樣波浪垂下 */
+function latheGeo(profile: [number, number][], drip = 0) {
+  const g = new THREE.LatheGeometry(
+    profile.map(([r, y]) => new THREE.Vector2(r, y)),
+    120,
+  )
+  if (drip) {
+    const pos = g.attributes.position as THREE.BufferAttribute
+    const minY = Math.min(...profile.map((p) => p[1]))
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i)
+      if (y > minY + 0.01) continue
+      const a = Math.atan2(pos.getZ(i), pos.getX(i))
+      const w = Math.max(0, Math.sin(a * 9) * 0.7 + Math.sin(a * 23 + 1) * 0.3)
+      pos.setY(i, y - w * drip)
+    }
+    g.computeVertexNormals()
+  }
+  return g
+}
+
+/** 小島的草地外緣（像糖霜）＋ 底下圓潤的粉棕色黏土底座 */
+function ClayBase() {
+  const { rim, base, under } = useMemo(
+    () => ({
+      rim: latheGeo(
+        [
+          [ISLAND_RADIUS - 0.02, 0.0],
+          [ISLAND_RADIUS + 0.16, -0.08],
+          [ISLAND_RADIUS + 0.26, -0.25],
+          [ISLAND_RADIUS + 0.24, -0.42],
+          [ISLAND_RADIUS + 0.16, -0.55],
+        ],
+        0.32,
+      ),
+      base: latheGeo([
+        [ISLAND_RADIUS + 0.12, -0.45],
+        [ISLAND_RADIUS + 0.22, -0.85],
+        [ISLAND_RADIUS + 0.05, -1.35],
+        [ISLAND_RADIUS - 0.6, -1.85],
+        [ISLAND_RADIUS - 1.8, -2.25],
+        [ISLAND_RADIUS - 3.4, -2.5],
+        [0.01, -2.62],
+      ]),
+      under: latheGeo([
+        [ISLAND_RADIUS - 2.4, -2.3],
+        [ISLAND_RADIUS - 3.0, -3.0],
+        [ISLAND_RADIUS - 4.3, -3.5],
+        [0.01, -3.7],
+      ]),
+    }),
+    [],
+  )
+  return (
     <group>
-      <mesh geometry={geometry} receiveShadow {...blockPointer} onClick={onClick ?? blockPointer.onClick}>
-        <meshStandardMaterial vertexColors flatShading roughness={0.95} />
+      <mesh geometry={rim} receiveShadow castShadow {...blockPointer}>
+        <meshStandardMaterial color="#b5e0a3" roughness={0.9} />
       </mesh>
-      {/* 草地側邊 */}
-      <mesh position={[0, -0.24, 0]} receiveShadow {...blockPointer}>
-        <cylinderGeometry args={[ISLAND_RADIUS, ISLAND_RADIUS * 0.985, 0.48, 44, 1, true]} />
-        <meshStandardMaterial color="#86c977" flatShading roughness={0.95} />
+      <mesh geometry={base} receiveShadow {...blockPointer}>
+        <meshStandardMaterial color="#e2b5aa" roughness={0.95} />
+      </mesh>
+      <mesh geometry={under} {...blockPointer}>
+        <meshStandardMaterial color="#d1a19a" roughness={0.95} />
       </mesh>
     </group>
   )
 }
 
-const ROCK_LAYERS = [
-  { top: 9.75, bottom: 7.6, h: 0.95, y: -0.35, seg: 22, color: '#d9a08a', amt: 0.25 },
-  { top: 7.6, bottom: 5.1, h: 1.35, y: -1.3, seg: 16, color: '#c58673', amt: 0.4 },
-  { top: 5.1, bottom: 2.6, h: 1.5, y: -2.65, seg: 13, color: '#ad6f62', amt: 0.45 },
-  { top: 2.6, bottom: 0.2, h: 2.1, y: -4.15, seg: 10, color: '#925a53', amt: 0.45 },
-]
+const seaGeo = new THREE.IcosahedronGeometry(1, 3)
+const SEA_TINTS = ['#ffffff', '#ffe3f0', '#efe4ff', '#ffeef6']
 
-/** 倒錐形、階梯狀的暖棕色岩石底座 */
-function RockBase() {
-  const layers = useMemo(
-    () =>
-      ROCK_LAYERS.map((l, i) => {
-        const g = new THREE.CylinderGeometry(l.top, l.bottom, l.h, l.seg, 2)
-        g.translate(0, -l.h / 2 + (i > 0 ? 0.18 : 0), 0)
-        if (i > 0) jitter(g, l.amt, i * 11)
-        else {
-          // 第一層頂面保持平整，只擾動側面與底部
-          const pos = g.attributes.position as THREE.BufferAttribute
-          for (let v = 0; v < pos.count; v++) {
-            const y = pos.getY(v)
-            if (y < -0.01) {
-              const x = pos.getX(v)
-              const z = pos.getZ(v)
-              const n = hash(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100), 5) - 0.5
-              pos.setXYZ(v, x + n * l.amt, y + n * l.amt * 0.5, z - n * l.amt)
-            }
-          }
-          g.computeVertexNormals()
-        }
-        return { g, l }
-      }),
+/** 小島四周和下方軟綿綿的雲海 */
+function CloudSea() {
+  const puffs = useMemo(() => {
+    const list: { x: number; y: number; z: number; s: number; c: string; ph: number }[] = []
+    let k = 0
+    const ring = (n: number, r0: number, r1: number, y0: number, y1: number, s0: number, s1: number) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + hash(i, n, 1) * 0.5
+        const r = r0 + hash(i, n, 2) * (r1 - r0)
+        list.push({
+          x: Math.cos(a) * r,
+          y: y0 + hash(i, n, 3) * (y1 - y0),
+          z: Math.sin(a) * r,
+          s: s0 + hash(i, n, 4) * (s1 - s0),
+          c: SEA_TINTS[k++ % SEA_TINTS.length],
+          ph: hash(i, n, 5) * 6,
+        })
+      }
+    }
+    ring(18, 7.6, 9.2, -2.2, -1.4, 1.2, 1.9)
+    ring(14, 10, 13, -3.4, -2.5, 1.5, 2.3)
+    ring(8, 3.5, 6, -4.6, -3.8, 1.8, 2.6)
+    return list
+  }, [])
+  const mats = useMemo(
+    () => SEA_TINTS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, emissive: new THREE.Color(c), emissiveIntensity: 0.25 })),
     [],
   )
+  const refs = useRef<THREE.Mesh[]>([])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    puffs.forEach((p, i) => {
+      const m = refs.current[i]
+      if (m) m.position.y = p.y + Math.sin(t * 0.5 + p.ph) * 0.12
+    })
+    const night = sceneState.nums.stars
+    mats.forEach((m) => (m.emissiveIntensity = 0.25 - night * 0.15))
+  })
   return (
-    <group>
-      {layers.map(({ g, l }, i) => (
-        <mesh key={i} geometry={g} position={[0, l.y, 0]} rotation={[0, i * 0.4, 0]} material={flatMat(l.color, 0.95)} receiveShadow castShadow {...blockPointer} />
+    <>
+      {puffs.map((p, i) => (
+        <mesh
+          key={i}
+          ref={(m) => {
+            if (m) refs.current[i] = m
+          }}
+          geometry={seaGeo}
+          material={mats[SEA_TINTS.indexOf(p.c)]}
+          position={[p.x, p.y, p.z]}
+          scale={[p.s, p.s * 0.72, p.s]}
+          {...blockPointer}
+        />
       ))}
-      {/* 外圈水池的沙岸 */}
-      <mesh position={[0, -0.3, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow {...blockPointer}>
-        <torusGeometry args={[9.6, 0.2, 5, 64]} />
-        <meshStandardMaterial color="#f6d2c2" flatShading roughness={0.9} />
-      </mesh>
-    </group>
+    </>
   )
 }
 
@@ -135,10 +199,10 @@ const rockletGeo = jitter(new THREE.DodecahedronGeometry(1, 0), 0.25, 3)
 function FloatingRocks() {
   const items = useMemo(
     () => [
-      { r: 6.2, a: 0.6, y: -3.6, s: 0.45, c: '#c58673' },
-      { r: 7.0, a: 2.4, y: -2.8, s: 0.32, c: '#ad6f62' },
-      { r: 5.4, a: 4.0, y: -4.6, s: 0.38, c: '#d9a08a' },
-      { r: 6.6, a: 5.3, y: -3.9, s: 0.26, c: '#925a53' },
+      { r: 6.2, a: 0.6, y: -3.6, s: 0.4, c: '#e2b5aa' },
+      { r: 7.0, a: 2.4, y: -2.8, s: 0.3, c: '#d6c4ff' },
+      { r: 5.4, a: 4.0, y: -4.6, s: 0.34, c: '#ffc2d6' },
+      { r: 6.6, a: 5.3, y: -3.9, s: 0.24, c: '#e2b5aa' },
     ],
     [],
   )
@@ -175,7 +239,8 @@ export function Island({ onGroundClick }: { onGroundClick?: (e: ThreeEvent<Mouse
   return (
     <>
       <Ground onClick={onGroundClick} />
-      <RockBase />
+      <ClayBase />
+      <CloudSea />
       <FloatingRocks />
     </>
   )

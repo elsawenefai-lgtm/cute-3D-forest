@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { ISLAND_RADIUS, flatMat, groundHeight, jitter, seeded } from '../lib/terrain'
 import { isTap, useHover, useJelly } from '../lib/interaction'
 import { emitParticles } from './Particles'
-import { CABIN } from './Cabin'
+import { CABIN } from '../lib/cabinLayout'
+import { POND } from './CabinYard'
 
 type V2 = [number, number]
 
@@ -16,35 +17,49 @@ export const PATH_START: V2 = [
 ]
 export const PATH_END: V2 = [2.7, 3.7]
 
-const stoneGeo = new THREE.CylinderGeometry(1, 1.05, 1, 7)
+const pebbleGeo = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+const PEBBLES = ['#f9c6d8', '#dccbf6', '#fbe9d4', '#c9e1f7', '#f6d3e6', '#e6dcf7']
 
+/** 粉彩色的圓石子小徑（兩三顆並排） */
 function StonePath() {
   const stones = useMemo(() => {
     const rnd = seeded(42)
-    const n = 9
+    const n = 15
     const dx = PATH_END[0] - PATH_START[0]
     const dz = PATH_END[1] - PATH_START[1]
     const len = Math.hypot(dx, dz)
     const px = -dz / len
     const pz = dx / len
-    return Array.from({ length: n }, (_, i) => {
+    const list: { x: number; z: number; s: number; r: number; c: string }[] = []
+    for (let i = 0; i < n; i++) {
       const k = i / (n - 1)
-      const wiggle = Math.sin(k * Math.PI * 1.6) * 0.45 + (rnd() - 0.5) * 0.12
-      const x = PATH_START[0] + dx * k + px * wiggle
-      const z = PATH_START[1] + dz * k + pz * wiggle
-      return { x, z, s: 0.22 + rnd() * 0.08, r: rnd() * Math.PI, c: rnd() > 0.5 ? '#eadbd5' : '#dccbc6' }
-    })
+      const wiggle = Math.sin(k * Math.PI * 1.6) * 0.45
+      const cx = PATH_START[0] + dx * k + px * wiggle
+      const cz = PATH_START[1] + dz * k + pz * wiggle
+      const cols = i % 2 ? [-0.13, 0.13] : [-0.24, 0, 0.24]
+      cols.forEach((o) => {
+        const j = (rnd() - 0.5) * 0.05
+        list.push({
+          x: cx + px * (o + j),
+          z: cz + pz * (o + j),
+          s: 0.085 + rnd() * 0.03,
+          r: rnd() * Math.PI,
+          c: PEBBLES[Math.floor(rnd() * PEBBLES.length)],
+        })
+      })
+    }
+    return list
   }, [])
   return (
     <>
       {stones.map((st, i) => (
         <mesh
           key={i}
-          geometry={stoneGeo}
-          material={flatMat(st.c)}
-          position={[st.x, groundHeight(st.x, st.z) + 0.01, st.z]}
+          geometry={pebbleGeo}
+          material={flatMat(st.c, 0.6)}
+          position={[st.x, groundHeight(st.x, st.z) - 0.005, st.z]}
           rotation={[0, st.r, 0]}
-          scale={[st.s * 1.15, 0.07, st.s]}
+          scale={[st.s * 1.25, st.s * 0.45, st.s]}
         />
       ))}
     </>
@@ -77,9 +92,9 @@ function Rocks() {
 
 /* ---------------- 小蘑菇（可點擊） ---------------- */
 
-const capGeo = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)
-const stemGeo = new THREE.CylinderGeometry(0.75, 1, 1, 8)
-const dotGeo = new THREE.IcosahedronGeometry(1, 0)
+const capGeo = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)
+const stemGeo = new THREE.CylinderGeometry(0.75, 1, 1, 14)
+const dotGeo = new THREE.IcosahedronGeometry(1, 2)
 const DOTS = [
   [0, 1],
   [0.55, 0.62],
@@ -92,14 +107,16 @@ const DOTS = [
   return [v.x * 1.0, v.y * 1.0, v.z * 1.0] as [number, number, number]
 })
 
-function Mushroom({ x, z, s, tilt }: { x: number; z: number; s: number; tilt: number }) {
+const CAPS = ['#ffc2d8', '#f6eef8', '#dccbf6']
+
+function Mushroom({ x, z, s, tilt, cap }: { x: number; z: number; s: number; tilt: number; cap: string }) {
   return (
     <group position={[x, 0, z]} scale={s} rotation={[tilt, 0, tilt * 0.6]}>
       <mesh geometry={stemGeo} material={flatMat('#fff4e8')} position={[0, 0.5, 0]} scale={[0.32, 1, 0.32]} />
       <group position={[0, 0.92, 0]} scale={[0.75, 0.62, 0.75]}>
-        <mesh geometry={capGeo} material={flatMat('#ff5b6e', 0.6)} />
+        <mesh geometry={capGeo} material={flatMat(cap, 0.6)} />
         {DOTS.map((p, i) => (
-          <mesh key={i} geometry={dotGeo} material={flatMat('#ffffff')} position={p} scale={[0.14, 0.17, 0.14]} />
+          <mesh key={i} geometry={dotGeo} material={flatMat(cap === '#f6eef8' ? '#ffc2d8' : '#ffffff')} position={p} scale={[0.12, 0.1, 0.12]} />
         ))}
       </group>
     </group>
@@ -107,7 +124,9 @@ function Mushroom({ x, z, s, tilt }: { x: number; z: number; s: number; tilt: nu
 }
 
 const MUSHROOM_GROUPS: { x: number; z: number; items: [number, number, number][] }[] = [
-  { x: -2.6, z: 1.0, items: [[0, 0, 0.32], [0.3, 0.15, 0.22], [-0.15, 0.3, 0.18]] },
+  { x: -2.95, z: 1.75, items: [[0, 0, 0.32], [0.3, 0.15, 0.22], [-0.15, 0.3, 0.18]] },
+  { x: -3.5, z: -0.4, items: [[0, 0, 0.26], [0.24, 0.16, 0.17], [-0.2, -0.12, 0.14]] },
+  { x: -1.64, z: -3.63, items: [[0, 0, 0.24], [-0.22, 0.12, 0.16]] },
   { x: 3.4, z: -2.5, items: [[0, 0, 0.28], [-0.25, 0.2, 0.2]] },
   { x: -4.5, z: -2.3, items: [[0, 0, 0.26], [0.22, -0.2, 0.18]] },
   { x: 0.8, z: 3.1, items: [[0, 0, 0.22], [0.22, 0.12, 0.15]] },
@@ -129,7 +148,7 @@ function MushroomCluster({ x, z, items }: { x: number; z: number; items: [number
   return (
     <group ref={ref} position={[x, y, z]} onClick={onClick} {...handlers}>
       {items.map(([dx, dz, s], i) => (
-        <Mushroom key={i} x={dx} z={dz} s={s} tilt={(i - 1) * 0.12} />
+        <Mushroom key={i} x={dx} z={dz} s={s} tilt={(i - 1) * 0.12} cap={CAPS[(i + Math.round(x * 3)) % CAPS.length]} />
       ))}
     </group>
   )
@@ -138,11 +157,11 @@ function MushroomCluster({ x, z, items }: { x: number; z: number; items: [number
 /* ---------------- 野花叢 ---------------- */
 
 const FLOWER_PATCHES: V2[] = [
-  [-2.8, 0.4], [1.9, 0.9], [0.2, 1.9], [3.4, -0.4], [-0.4, -3.0], [3.0, -2.0],
+  [-3.15, 0.0], [1.9, 0.9], [0.2, 1.9], [3.4, -0.4], [-0.4, -3.0], [3.0, -2.0],
   [-3.0, -2.8], [-4.6, 1.8], [0.0, 3.7], [3.6, 3.6], [-2.4, 4.0], [5.0, 0.6], [1.6, -4.0],
 ]
-const PETALS = ['#ff8fb1', '#ffd1e0', '#ffffff', '#c9b6ff', '#ffe08a', '#ffb38a']
-const flowerHeadGeo = new THREE.IcosahedronGeometry(1, 0)
+const PETALS = ['#ffb3cc', '#ffd1e0', '#ffffff', '#d4c2ff', '#fff0b3', '#c9e1f7']
+const flowerHeadGeo = new THREE.IcosahedronGeometry(1, 2)
 const flowerStemGeo = new THREE.CylinderGeometry(0.012, 0.016, 1, 4)
 
 function Flowers() {
@@ -184,7 +203,7 @@ function Flowers() {
 
 /* ---------------- 小草叢 ---------------- */
 
-const bladeGeo = new THREE.ConeGeometry(0.05, 0.26, 4)
+const bladeGeo = new THREE.ConeGeometry(0.05, 0.26, 8)
 
 function GrassTufts() {
   const tufts = useMemo(() => {
@@ -195,7 +214,8 @@ function GrassTufts() {
       const r = Math.sqrt(rnd()) * (ISLAND_RADIUS - 0.5)
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
-      if (Math.hypot(x - CABIN.x, z - CABIN.z) < 1.7) continue
+      if (Math.hypot(x - CABIN.x, z - CABIN.z) < 2.05) continue
+      if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.2) continue
       list.push({ x, z, r: rnd() * Math.PI })
     }
     return list
@@ -209,7 +229,7 @@ function GrassTufts() {
             [0.07, 0.3, 0.03],
             [-0.06, -0.3, -0.04],
           ].map(([dx, tilt, dz], j) => (
-            <mesh key={j} geometry={bladeGeo} material={flatMat(j === 0 ? '#79c86a' : '#8fd67f')} position={[dx, 0.12, dz]} rotation={[0, 0, tilt]} />
+            <mesh key={j} geometry={bladeGeo} material={flatMat(j === 0 ? '#9fd99a' : '#b2e3a8')} position={[dx, 0.12, dz]} rotation={[0, 0, tilt]} />
           ))}
         </group>
       ))}
