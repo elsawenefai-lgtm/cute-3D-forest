@@ -86,7 +86,7 @@ function latheGeo(profile: [number, number][], drip = 0) {
   return g
 }
 
-/** 小島的草地外緣（像糖霜）＋ 底下圓潤的粉棕色黏土底座 */
+/** 小島的草地外緣（像糖霜）＋ 底下實心的卡其色泥土底座 */
 function ClayBase() {
   const { rim, base, under } = useMemo(
     () => ({
@@ -121,13 +121,13 @@ function ClayBase() {
   return (
     <group>
       <mesh geometry={rim} receiveShadow castShadow {...blockPointer}>
-        <meshStandardMaterial color="#b5e0a3" roughness={0.9} />
+        <meshStandardMaterial color="#b5e0a3" roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={base} receiveShadow {...blockPointer}>
-        <meshStandardMaterial color="#e2b5aa" roughness={0.95} />
+        <meshStandardMaterial color="#c9a877" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={under} {...blockPointer}>
-        <meshStandardMaterial color="#d1a19a" roughness={0.95} />
+        <meshStandardMaterial color="#b49266" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
     </group>
   )
@@ -155,9 +155,9 @@ function CloudSea() {
         })
       }
     }
-    ring(18, 7.6, 9.2, -2.2, -1.4, 1.2, 1.9)
-    ring(14, 10, 13, -3.4, -2.5, 1.5, 2.3)
-    ring(8, 3.5, 6, -4.6, -3.8, 1.8, 2.6)
+    ring(22, 9.6, 11.4, -2.3, -1.5, 1.3, 2.1)
+    ring(16, 12.5, 15.5, -3.6, -2.6, 1.6, 2.5)
+    ring(10, 4.5, 8, -4.8, -4.0, 2, 2.8)
     return list
   }, [])
   const mats = useMemo(
@@ -199,10 +199,10 @@ const rockletGeo = jitter(new THREE.DodecahedronGeometry(1, 0), 0.25, 3)
 function FloatingRocks() {
   const items = useMemo(
     () => [
-      { r: 6.2, a: 0.6, y: -3.6, s: 0.4, c: '#e2b5aa' },
-      { r: 7.0, a: 2.4, y: -2.8, s: 0.3, c: '#d6c4ff' },
-      { r: 5.4, a: 4.0, y: -4.6, s: 0.34, c: '#ffc2d6' },
-      { r: 6.6, a: 5.3, y: -3.9, s: 0.24, c: '#e2b5aa' },
+      { r: 8.2, a: 0.6, y: -3.6, s: 0.4, c: "#c9a877" },
+      { r: 9.0, a: 2.4, y: -2.8, s: 0.3, c: '#d6c4ff' },
+      { r: 7.2, a: 4.0, y: -4.6, s: 0.34, c: '#ffc2d6' },
+      { r: 8.6, a: 5.3, y: -3.9, s: 0.24, c: "#b49266" },
     ],
     [],
   )

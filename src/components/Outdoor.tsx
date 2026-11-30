@@ -16,14 +16,17 @@ import { CabinYard, POND, YARD_OBSTACLES, YARD_R } from './CabinYard'
 import { Animals } from './Animals'
 import { Fireflies } from './Particles'
 import { Character, WalkMarker } from './Character'
+import { CatCafe, PAW_SIGN, PawSign, PawStones } from './CatCafe'
+import { CAFE, CAFE_D, cafePoint } from '../lib/cafeLayout'
 
-const WALK_RADIUS = 5.4
+const WALK_RADIUS = 7.2
 
 let cachedObstacles: Circle[] | null = null
 /** 延遲建立，避免模組循環載入時讀到未初始化的常數 */
 function obstacles() {
   if (!cachedObstacles) {
-    cachedObstacles = [{ x: CABIN.x, z: CABIN.z, r: YARD_R }, { x: POND.x, z: POND.z, r: POND.r + 0.15 }, ...YARD_OBSTACLES, ...TREES.map((t) => ({ x: t.x, z: t.z, r: 0.5 * t.s + 0.1 }))]
+    const sign = cafePoint(PAW_SIGN.lx, PAW_SIGN.lz)
+    cachedObstacles = [{ x: CABIN.x, z: CABIN.z, r: YARD_R }, { x: CAFE.x, z: CAFE.z, r: 1.75 }, { x: sign.x, z: sign.z, r: 0.3 }, { x: POND.x, z: POND.z, r: POND.r + 0.15 }, ...YARD_OBSTACLES, ...TREES.map((t) => ({ x: t.x, z: t.z, r: 0.5 * t.s + 0.1 }))]
   }
   return cachedObstacles
 }
@@ -54,6 +57,26 @@ export function enterCabin() {
   )
 }
 
+/** 走到咖啡店門口 → 開門 → 走進去 → 換到店內 */
+export function enterCafe() {
+  if (appStore.get().fading) return
+  const front = cafePoint(0, CAFE_D / 2 + 0.8)
+  const inside = cafePoint(0, CAFE_D / 2 - 0.3)
+  const path = planFrom(player.pos, front)
+  path.push(front)
+  walkTo(
+    path,
+    () => {
+      doors.cafe.target = 1
+      later(() => {
+        walkTo([inside])
+        later(() => goToScene('cafe'), 250)
+      }, 450)
+    },
+    CAFE.rot + Math.PI,
+  )
+}
+
 /** 角色在圍籬內（小屋門前）時，先從前院開口走出去再繞路 */
 function planFrom(from: THREE.Vector3, to: THREE.Vector3) {
   if (Math.hypot(from.x - CABIN.x, from.z - CABIN.z) < YARD_R) {
@@ -77,6 +100,16 @@ export function Outdoor() {
   const entry = useApp((s) => s.entry)
 
   useLayoutEffect(() => {
+    doors.cafe.value = doors.cafe.target = 0
+    if (entry === 'fromCafe') {
+      const inside = cafePoint(0, CAFE_D / 2 - 0.3)
+      const front = cafePoint(0, CAFE_D / 2 + 0.85)
+      teleport(inside, CAFE.rot)
+      doors.outdoor.value = doors.outdoor.target = 0
+      doors.cafe.value = doors.cafe.target = 1
+      walkTo([front], () => later(() => (doors.cafe.target = 0), 200))
+      return
+    }
     if (entry === 'fromIndoor') {
       const inside = cabinPoint(0, D / 2 - 0.3)
       const front = cabinPoint(0, D / 2 + 0.9)
@@ -99,6 +132,9 @@ export function Outdoor() {
           <Trees />
           <Cabin />
           <CabinYard />
+          <CatCafe />
+          <PawSign />
+          <PawStones />
           <Decorations />
           <Animals />
         </Shadowed>
@@ -106,7 +142,7 @@ export function Outdoor() {
         <WalkMarker heightAt={groundHeight} />
         <Fireflies />
         {/* 小島周圍閃閃發亮的光點 */}
-        <Sparkles count={70} scale={[15, 6, 15]} position={[0, 2.6, 0]} size={3.2} speed={0.25} opacity={0.9} color="#fff6d6" />
+        <Sparkles count={100} scale={[19, 6, 19]} position={[0, 2.6, 0]} size={3.2} speed={0.25} opacity={0.9} color="#fff6d6" />
       </IslandRoot>
     </>
   )

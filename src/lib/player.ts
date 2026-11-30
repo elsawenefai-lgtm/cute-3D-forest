@@ -80,6 +80,7 @@ export function standUp() {
 export const doors = {
   outdoor: { target: 0, value: 0 },
   indoor: { target: 0, value: 0 },
+  cafe: { target: 0, value: 0 },
 }
 
 /* ---------------- 簡易繞路 ---------------- */

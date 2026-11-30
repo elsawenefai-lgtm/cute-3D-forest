@@ -200,10 +200,10 @@ export function Atmosphere() {
         position={[8, 14, 7]}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-13}
-        shadow-camera-right={13}
-        shadow-camera-top={13}
-        shadow-camera-bottom={-13}
+        shadow-camera-left={-17}
+        shadow-camera-right={17}
+        shadow-camera-top={17}
+        shadow-camera-bottom={-17}
         shadow-camera-near={1}
         shadow-camera-far={45}
         shadow-bias={-0.0006}

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { DoorOpen, House, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
+import { Coffee, DoorOpen, House, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
 import type { TimeMode } from '../lib/state'
 import { useApp } from '../lib/store'
 import { player, setActivity, standUp } from '../lib/player'
 import { GenderToggle } from './WardrobePanel'
-import { enterCabin } from './Outdoor'
+import { enterCabin, enterCafe } from './Outdoor'
+import { exitCafe } from './CafeRoom'
 import { exitRoom, wakeUp } from './Room'
 
 interface UIProps {
@@ -25,6 +26,7 @@ const ACTIVITY_CHIPS = {
   type: { text: '💻 認真打電腦中', action: '起身' },
   read: { text: '📖 專心看書中', action: '放回書' },
   eat: { text: '🍰 享用點心中', action: null },
+  drink: { text: '☕ 慢慢品嚐飲料中…', action: '起身' },
 } as const
 
 function finishActivity() {
@@ -39,18 +41,26 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
   const toast = useApp((s) => s.toast)
   const fading = useApp((s) => s.fading)
   const gender = useApp((s) => s.gender)
-  const wardrobeOpen = useApp((s) => s.panel === 'wardrobe')
+  const panelOpen = useApp((s) => s.panel !== 'none')
   const [charOpen, setCharOpen] = useState(false)
   const indoor = scene === 'indoor'
+  const cafe = scene === 'cafe'
+  const inside = indoor || cafe
+  const title = cafe ? { icon: '☕', text: '貓咪咖啡店' } : indoor ? { icon: '🏠', text: '溫馨小木屋' } : { icon: '🌸', text: '泡泡雲島' }
+  const hint = cafe
+    ? { main: '點櫃台跟店長貓買飲料，再點桌椅坐下來喝！', sub: '點右邊的門就能回到小島' }
+    : indoor
+      ? { main: '點衣櫃換裝、小床睡覺、茶几吃點心，點門就能出去！', sub: '書櫃可以看書 · 電腦桌可以打電腦' }
+      : { main: '點草地讓小人物走路，點小木屋或貓咪咖啡店就能進門！', sub: '也試試點小樹、小動物、信箱、小水池和貓掌立牌' }
   const chip = activity in ACTIVITY_CHIPS ? ACTIVITY_CHIPS[activity as keyof typeof ACTIVITY_CHIPS] : null
 
   return (
     <div className={`ui ui--${mode}`}>
       <header className="title glass">
-        <span className="title__icon">{indoor ? '🏠' : '🌸'}</span>
+        <span className="title__icon">{title.icon}</span>
         <div>
-          <h1>{indoor ? '溫馨小木屋' : '粉粉森林小島'}</h1>
-          <p>Cute 3D Interactive Forest Island</p>
+          <h1>{title.text}</h1>
+          <p>Bubbly Cloud Island</p>
         </div>
       </header>
 
@@ -94,13 +104,26 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
             </div>
           )}
         </div>
-        <button className="toggle-btn door-btn" disabled={fading} onClick={() => (indoor ? exitRoom() : enterCabin())}>
-          {indoor ? <DoorOpen size={16} strokeWidth={2.4} /> : <House size={16} strokeWidth={2.4} />}
-          <span>{indoor ? '出門去' : '進小屋'}</span>
-        </button>
+        {inside ? (
+          <button className="toggle-btn door-btn" disabled={fading} onClick={() => (cafe ? exitCafe() : exitRoom())}>
+            <DoorOpen size={16} strokeWidth={2.4} />
+            <span>出門去</span>
+          </button>
+        ) : (
+          <div className="door-btns">
+            <button className="toggle-btn door-btn" disabled={fading} onClick={() => enterCabin()}>
+              <House size={16} strokeWidth={2.4} />
+              <span>進小屋</span>
+            </button>
+            <button className="toggle-btn door-btn" disabled={fading} onClick={() => enterCafe()}>
+              <Coffee size={16} strokeWidth={2.4} />
+              <span>咖啡店</span>
+            </button>
+          </div>
+        )}
       </nav>
 
-      {chip && !wardrobeOpen && (
+      {chip && !panelOpen && (
         <div className="activity glass" role="status">
           <span>{chip.text}</span>
           {chip.action && (
@@ -113,12 +136,12 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
 
       {toast && <div className="toast glass">{toast}</div>}
 
-      {!wardrobeOpen && (
+      {!panelOpen && (
         <div className="hint glass">
           <Sparkles size={16} className="hint__sparkle" />
-          <span>{indoor ? '點衣櫃換裝、小床睡覺、茶几吃點心，點門就能出去！' : '點草地讓小人物走路，點小木屋就能進門！'}</span>
+          <span>{hint.main}</span>
           <span className="hint__sub">
-            <MousePointerClick size={13} /> {indoor ? '書櫃可以看書 · 電腦桌可以打電腦' : '也試試點小樹、小動物、信箱和小水池'}
+            <MousePointerClick size={13} /> {hint.sub}
           </span>
         </div>
       )}

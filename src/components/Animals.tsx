@@ -5,41 +5,57 @@ import { ISLAND_RADIUS, flatMat, groundHeight } from '../lib/terrain'
 import { isTap, useHover } from '../lib/interaction'
 import { emitParticles } from './Particles'
 
-type AnimalKind = 'bunny' | 'fox' | 'sheep'
+type AnimalKind = 'bunny' | 'fox' | 'sheep' | 'squirrel' | 'bear' | 'cat'
 
 interface ModelRefs {
   head: RefObject<THREE.Group>
   tail: RefObject<THREE.Group>
 }
 
-const ball = new THREE.SphereGeometry(1, 12, 9)
-const lowBall = new THREE.IcosahedronGeometry(1, 1)
-const capsule = new THREE.CapsuleGeometry(1, 1, 4, 8)
-const cone = new THREE.ConeGeometry(1, 1, 6)
-const leg = new THREE.CylinderGeometry(1, 1, 1, 6)
+// 平滑的高細分幾何，讓小動物像絨毛娃娃
+const ball = new THREE.SphereGeometry(1, 24, 18)
+const capsule = new THREE.CapsuleGeometry(1, 1, 6, 14)
+const cone = new THREE.ConeGeometry(1, 1, 16)
 
-const black = flatMat('#3b2a35', 0.4)
-const whiteShine = flatMat('#ffffff', 0.3)
-const blush = flatMat('#ff9fb8', 0.7)
+const eyeMat = flatMat('#3a2b3f', 0.25)
+const shine = flatMat('#ffffff', 0.2)
+const blush = flatMat('#ffa3bd', 0.8)
+const noseMat = flatMat('#5a3d48', 0.4)
 
-function Eyes({ x, y, z, r = 0.035 }: { x: number; y: number; z: number; r?: number }) {
+/** 水汪汪的大眼睛（兩個反光點） */
+function Eyes({ x, y, z, r = 0.05 }: { x: number; y: number; z: number; r?: number }) {
   return (
     <>
       {[-1, 1].map((s) => (
-        <group key={s} position={[s * x, y, z]}>
-          <mesh geometry={ball} material={black} scale={[r, r * 1.15, r]} />
-          <mesh geometry={ball} material={whiteShine} position={[r * 0.35, r * 0.4, r * 0.75]} scale={r * 0.35} />
+        <group key={s} position={[s * x, y, z]} rotation={[0, s * 0.25, 0]}>
+          <mesh geometry={ball} material={eyeMat} scale={[r, r * 1.18, r * 0.6]} />
+          <mesh geometry={ball} material={shine} position={[r * 0.35, r * 0.45, r * 0.45]} scale={r * 0.36} />
+          <mesh geometry={ball} material={shine} position={[-r * 0.3, -r * 0.4, r * 0.45]} scale={r * 0.16} />
         </group>
       ))}
     </>
   )
 }
 
-function Cheeks({ x, y, z, r = 0.04 }: { x: number; y: number; z: number; r?: number }) {
+function Cheeks({ x, y, z, r = 0.05 }: { x: number; y: number; z: number; r?: number }) {
   return (
     <>
       {[-1, 1].map((s) => (
-        <mesh key={s} geometry={ball} material={blush} position={[s * x, y, z]} scale={[r, r * 0.7, r * 0.5]} />
+        <mesh key={s} geometry={ball} material={blush} position={[s * x, y, z]} scale={[r, r * 0.65, r * 0.4]} />
+      ))}
+    </>
+  )
+}
+
+/** 小小的腳掌（前兩隻 + 後兩隻） */
+function Paws({ mat, x, z, r = 0.06, back = -0.08 }: { mat: THREE.Material; x: number; z: number; r?: number; back?: number }) {
+  return (
+    <>
+      {[-1, 1].map((s) => (
+        <mesh key={s} geometry={ball} material={mat} position={[s * x, r * 0.7, z]} scale={[r, r * 0.75, r * 1.2]} />
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={'b' + s} geometry={ball} material={mat} position={[s * x * 1.15, r * 0.7, back]} scale={[r * 1.05, r * 0.8, r * 1.25]} />
       ))}
     </>
   )
@@ -47,28 +63,26 @@ function Cheeks({ x, y, z, r = 0.04 }: { x: number; y: number; z: number; r?: nu
 
 /* ---------------- 小白兔 ---------------- */
 function Bunny({ head, tail }: ModelRefs) {
-  const fur = flatMat('#fffafc', 0.9)
-  const inner = flatMat('#ffc2d4', 0.8)
+  const fur = flatMat('#fff6f8', 0.95)
+  const inner = flatMat('#ffc4d6', 0.8)
   return (
     <>
-      <mesh geometry={ball} material={fur} position={[0, 0.28, 0]} scale={[0.3, 0.27, 0.34]} />
-      {[-1, 1].map((s) => (
-        <mesh key={s} geometry={ball} material={fur} position={[s * 0.13, 0.06, 0.18]} scale={[0.08, 0.06, 0.12]} />
-      ))}
-      <group ref={tail} position={[0, 0.3, -0.32]}>
-        <mesh geometry={lowBall} material={fur} scale={0.1} />
+      <mesh geometry={ball} material={fur} position={[0, 0.2, -0.02]} scale={[0.2, 0.19, 0.22]} />
+      <Paws mat={fur} x={0.09} z={0.13} r={0.055} back={-0.12} />
+      <group ref={tail} position={[0, 0.2, -0.23]}>
+        <mesh geometry={ball} material={fur} scale={0.08} />
       </group>
-      <group ref={head} position={[0, 0.56, 0.14]}>
-        <mesh geometry={ball} material={fur} scale={[0.25, 0.22, 0.23]} />
+      <group ref={head} position={[0, 0.46, 0.05]}>
+        <mesh geometry={ball} material={fur} scale={[0.25, 0.22, 0.22]} />
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.09, 0.2, -0.02]} rotation={[-0.15, 0, -s * 0.18]}>
-            <mesh geometry={capsule} material={fur} position={[0, 0.17, 0]} scale={[0.06, 0.13, 0.045]} />
-            <mesh geometry={capsule} material={inner} position={[0, 0.17, 0.03]} scale={[0.032, 0.1, 0.02]} />
+          <group key={s} position={[s * 0.09, 0.17, -0.02]} rotation={[-0.12, 0, -s * (s > 0 ? 0.45 : 0.12)]}>
+            <mesh geometry={capsule} material={fur} position={[0, 0.14, 0]} scale={[0.065, 0.12, 0.05]} />
+            <mesh geometry={capsule} material={inner} position={[0, 0.14, 0.03]} scale={[0.035, 0.09, 0.02]} />
           </group>
         ))}
-        <Eyes x={0.095} y={0.03} z={0.19} />
-        <Cheeks x={0.15} y={-0.05} z={0.16} />
-        <mesh geometry={ball} material={inner} position={[0, -0.03, 0.225]} scale={[0.028, 0.02, 0.02]} />
+        <Eyes x={0.095} y={0.02} z={0.18} r={0.042} />
+        <Cheeks x={0.15} y={-0.06} z={0.15} />
+        <mesh geometry={ball} material={inner} position={[0, -0.04, 0.215]} scale={[0.025, 0.018, 0.015]} />
       </group>
     </>
   )
@@ -76,38 +90,32 @@ function Bunny({ head, tail }: ModelRefs) {
 
 /* ---------------- 小狐狸 ---------------- */
 function Fox({ head, tail }: ModelRefs) {
-  const orange = flatMat('#ff9a5c', 0.85)
-  const cream = flatMat('#fff4ea', 0.9)
-  const dark = flatMat('#6b4a3a', 0.8)
+  const orange = flatMat('#f7a46e', 0.9)
+  const cream = flatMat('#fff3e6', 0.95)
+  const dark = flatMat('#8a5a4c', 0.85)
   return (
     <>
-      <mesh geometry={capsule} material={orange} position={[0, 0.33, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.19, 0.2, 0.18]} />
-      <mesh geometry={ball} material={cream} position={[0, 0.3, 0.2]} scale={[0.13, 0.14, 0.1]} />
-      {[
-        [-1, 1],
-        [1, 1],
-        [-1, -1],
-        [1, -1],
-      ].map(([sx, sz], i) => (
-        <mesh key={i} geometry={leg} material={dark} position={[sx * 0.1, 0.1, sz * 0.17]} scale={[0.045, 0.2, 0.045]} />
-      ))}
-      <group ref={tail} position={[0, 0.38, -0.3]} rotation={[-0.9, 0, 0]}>
-        <mesh geometry={capsule} material={orange} position={[0, -0.2, 0]} scale={[0.12, 0.17, 0.12]} />
-        <mesh geometry={lowBall} material={cream} position={[0, -0.42, 0]} scale={0.11} />
+      <mesh geometry={ball} material={orange} position={[0, 0.22, -0.04]} scale={[0.2, 0.19, 0.25]} />
+      <mesh geometry={ball} material={cream} position={[0, 0.22, 0.12]} scale={[0.13, 0.14, 0.09]} />
+      <Paws mat={dark} x={0.1} z={0.14} r={0.055} back={-0.17} />
+      {/* 蓬鬆的大尾巴 */}
+      <group ref={tail} position={[0, 0.24, -0.27]} rotation={[-0.5, 0, 0]}>
+        <mesh geometry={ball} material={orange} position={[0, 0.02, -0.12]} scale={[0.14, 0.13, 0.17]} />
+        <mesh geometry={ball} material={orange} position={[0, 0.1, -0.27]} scale={[0.13, 0.13, 0.14]} />
+        <mesh geometry={ball} material={cream} position={[0, 0.2, -0.38]} scale={[0.1, 0.1, 0.1]} />
       </group>
-      <group ref={head} position={[0, 0.58, 0.3]}>
-        <mesh geometry={ball} material={orange} scale={[0.22, 0.19, 0.2]} />
-        <mesh geometry={ball} material={cream} position={[0, -0.06, 0.08]} scale={[0.15, 0.1, 0.14]} />
-        <mesh geometry={cone} material={cream} position={[0, -0.05, 0.22]} rotation={[Math.PI / 2, 0, 0]} scale={[0.08, 0.16, 0.07]} />
-        <mesh geometry={ball} material={black} position={[0, -0.04, 0.31]} scale={0.03} />
+      <group ref={head} position={[0, 0.46, 0.12]}>
+        <mesh geometry={ball} material={orange} scale={[0.25, 0.21, 0.21]} />
+        <mesh geometry={ball} material={cream} position={[0, -0.07, 0.1]} scale={[0.17, 0.11, 0.13]} />
+        <mesh geometry={ball} material={noseMat} position={[0, -0.04, 0.22]} scale={[0.028, 0.022, 0.02]} />
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.12, 0.17, -0.02]} rotation={[0, 0, -s * 0.25]}>
-            <mesh geometry={cone} material={orange} scale={[0.075, 0.18, 0.05]} position={[0, 0.06, 0]} />
-            <mesh geometry={cone} material={dark} scale={[0.04, 0.08, 0.03]} position={[0, 0.12, 0.012]} />
+          <group key={s} position={[s * 0.13, 0.16, -0.02]} rotation={[0, 0, -s * 0.3]}>
+            <mesh geometry={cone} material={orange} scale={[0.085, 0.17, 0.06]} position={[0, 0.06, 0]} />
+            <mesh geometry={cone} material={cream} scale={[0.05, 0.1, 0.03]} position={[0, 0.04, 0.03]} />
           </group>
         ))}
-        <Eyes x={0.085} y={0.04} z={0.17} r={0.03} />
-        <Cheeks x={0.15} y={-0.04} z={0.12} r={0.035} />
+        <Eyes x={0.095} y={0.03} z={0.17} r={0.04} />
+        <Cheeks x={0.16} y={-0.05} z={0.12} />
       </group>
     </>
   )
@@ -115,55 +123,194 @@ function Fox({ head, tail }: ModelRefs) {
 
 /* ---------------- 小綿羊 ---------------- */
 const WOOL: [number, number, number, number][] = [
-  [0, 0.42, 0, 0.25],
-  [0.17, 0.4, 0.1, 0.18],
-  [-0.17, 0.4, 0.1, 0.18],
-  [0.15, 0.42, -0.14, 0.18],
-  [-0.15, 0.42, -0.14, 0.18],
-  [0, 0.56, 0.05, 0.18],
-  [0, 0.52, -0.16, 0.17],
-  [0, 0.36, 0.2, 0.16],
+  [0, 0.28, -0.04, 0.2],
+  [0.14, 0.27, 0.05, 0.14],
+  [-0.14, 0.27, 0.05, 0.14],
+  [0.13, 0.28, -0.14, 0.14],
+  [-0.13, 0.28, -0.14, 0.14],
+  [0, 0.4, 0.0, 0.14],
+  [0, 0.37, -0.15, 0.13],
 ]
 function Sheep({ head, tail }: ModelRefs) {
-  const wool = flatMat('#fff5f8', 0.95)
-  const face = flatMat('#7a6274', 0.8)
+  const wool = flatMat('#fffafc', 1)
+  const face = flatMat('#f8dcd2', 0.9)
+  const hoof = flatMat('#d9b7c3', 0.8)
   return (
     <>
       {WOOL.map(([x, y, z, r], i) => (
-        <mesh key={i} geometry={lowBall} material={wool} position={[x, y, z]} scale={r} />
+        <mesh key={i} geometry={ball} material={wool} position={[x, y, z]} scale={r} />
       ))}
-      {[
-        [-1, 1],
-        [1, 1],
-        [-1, -1],
-        [1, -1],
-      ].map(([sx, sz], i) => (
-        <mesh key={i} geometry={leg} material={face} position={[sx * 0.11, 0.12, sz * 0.13]} scale={[0.045, 0.24, 0.045]} />
-      ))}
-      <group ref={tail} position={[0, 0.45, -0.3]}>
-        <mesh geometry={lowBall} material={wool} scale={0.08} />
+      <Paws mat={hoof} x={0.1} z={0.1} r={0.05} back={-0.15} />
+      <group ref={tail} position={[0, 0.32, -0.27]}>
+        <mesh geometry={ball} material={wool} scale={0.07} />
       </group>
-      <group ref={head} position={[0, 0.55, 0.3]}>
-        <mesh geometry={ball} material={face} scale={[0.15, 0.17, 0.16]} />
-        <mesh geometry={lowBall} material={wool} position={[0, 0.14, -0.02]} scale={0.1} />
-        <mesh geometry={lowBall} material={wool} position={[0.07, 0.12, 0.02]} scale={0.07} />
-        <mesh geometry={lowBall} material={wool} position={[-0.07, 0.12, 0.02]} scale={0.07} />
-        {[-1, 1].map((s) => (
-          <mesh key={s} geometry={ball} material={face} position={[s * 0.17, 0.04, -0.02]} rotation={[0, 0, s * 0.5]} scale={[0.08, 0.035, 0.05]} />
+      <group ref={head} position={[0, 0.44, 0.17]}>
+        <mesh geometry={ball} material={face} scale={[0.19, 0.17, 0.17]} />
+        {/* 頭頂的捲毛 */}
+        {[
+          [0, 0.13, -0.02, 0.09],
+          [0.08, 0.11, 0.0, 0.07],
+          [-0.08, 0.11, 0.0, 0.07],
+          [0.04, 0.15, -0.07, 0.07],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={i} geometry={ball} material={wool} position={[x, y, z]} scale={r} />
         ))}
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.07, 0.03, 0.12]}>
-            <mesh geometry={ball} material={whiteShine} scale={0.04} />
-            <mesh geometry={ball} material={black} position={[0, 0, 0.025]} scale={0.024} />
-          </group>
+          <mesh key={s} geometry={ball} material={face} position={[s * 0.19, 0.02, -0.03]} rotation={[0, 0, s * 0.6]} scale={[0.09, 0.04, 0.05]} />
         ))}
-        <Cheeks x={0.1} y={-0.05} z={0.12} r={0.03} />
+        <Eyes x={0.075} y={0.0} z={0.14} r={0.035} />
+        <Cheeks x={0.12} y={-0.06} z={0.12} r={0.04} />
       </group>
     </>
   )
 }
 
-const MODELS = { bunny: Bunny, fox: Fox, sheep: Sheep }
+/* ---------------- 小松鼠 ---------------- */
+function Squirrel({ head, tail }: ModelRefs) {
+  const fur = flatMat('#e0975e', 0.9)
+  const belly = flatMat('#fff0dc', 0.95)
+  const nut = flatMat('#b9774f', 0.7)
+  const cap = flatMat('#8a5a3c', 0.9)
+  return (
+    <>
+      <mesh geometry={ball} material={fur} position={[0, 0.2, -0.02]} scale={[0.15, 0.18, 0.15]} />
+      <mesh geometry={ball} material={belly} position={[0, 0.2, 0.08]} scale={[0.1, 0.13, 0.08]} />
+      <Paws mat={fur} x={0.08} z={0.08} r={0.045} back={-0.08} />
+      {/* 捧著一顆橡果 */}
+      <group position={[0, 0.25, 0.15]}>
+        <mesh geometry={ball} material={nut} scale={[0.05, 0.06, 0.05]} />
+        <mesh geometry={ball} material={cap} position={[0, 0.04, 0]} scale={[0.055, 0.03, 0.055]} />
+      </group>
+      {[-1, 1].map((s) => (
+        <mesh key={s} geometry={ball} material={fur} position={[s * 0.06, 0.25, 0.14]} scale={[0.035, 0.035, 0.04]} />
+      ))}
+      {/* 往上捲的大尾巴 */}
+      <group ref={tail} position={[0, 0.15, -0.14]}>
+        {[
+          [0, 0.02, -0.06, 0.1],
+          [0, 0.14, -0.13, 0.12],
+          [0, 0.3, -0.13, 0.13],
+          [0, 0.44, -0.06, 0.12],
+          [0, 0.5, 0.04, 0.09],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={i} geometry={ball} material={i === 4 ? belly : fur} position={[x, y, z]} scale={r} />
+        ))}
+      </group>
+      <group ref={head} position={[0, 0.42, 0.04]}>
+        <mesh geometry={ball} material={fur} scale={[0.19, 0.17, 0.17]} />
+        <mesh geometry={ball} material={belly} position={[0, -0.05, 0.09]} scale={[0.12, 0.08, 0.09]} />
+        <mesh geometry={ball} material={noseMat} position={[0, -0.02, 0.17]} scale={[0.02, 0.016, 0.015]} />
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.1, 0.14, -0.02]} rotation={[0, 0, -s * 0.2]}>
+            <mesh geometry={cone} material={fur} scale={[0.05, 0.1, 0.04]} position={[0, 0.03, 0]} />
+            <mesh geometry={ball} material={belly} scale={[0.02, 0.035, 0.015]} position={[0, 0.02, 0.025]} />
+          </group>
+        ))}
+        <Eyes x={0.075} y={0.02} z={0.14} r={0.035} />
+        <Cheeks x={0.12} y={-0.04} z={0.11} r={0.035} />
+      </group>
+    </>
+  )
+}
+
+/* ---------------- 小熊 ---------------- */
+function Bear({ head, tail }: ModelRefs) {
+  const fur = flatMat('#f2ac6c', 0.95)
+  const paw = flatMat('#a8687a', 0.85)
+  const muzzle = flatMat('#ffe2c4', 0.95)
+  return (
+    <>
+      <mesh geometry={ball} material={fur} position={[0, 0.23, 0]} scale={[0.22, 0.22, 0.2]} />
+      <mesh geometry={ball} material={muzzle} position={[0, 0.2, 0.11]} scale={[0.13, 0.13, 0.1]} />
+      <Paws mat={paw} x={0.11} z={0.1} r={0.065} back={-0.06} />
+      {/* 小手 */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} geometry={capsule} material={fur} position={[s * 0.2, 0.26, 0.06]} rotation={[0.4, 0, s * 0.5]} scale={[0.055, 0.06, 0.055]} />
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={'p' + s} geometry={ball} material={paw} position={[s * 0.23, 0.19, 0.11]} scale={0.045} />
+      ))}
+      <group ref={tail} position={[0, 0.18, -0.2]}>
+        <mesh geometry={ball} material={fur} scale={0.06} />
+      </group>
+      <group ref={head} position={[0, 0.52, 0.03]}>
+        <mesh geometry={ball} material={fur} scale={[0.25, 0.22, 0.22]} />
+        <mesh geometry={ball} material={muzzle} position={[0, -0.06, 0.16]} scale={[0.1, 0.075, 0.07]} />
+        <mesh geometry={ball} material={noseMat} position={[0, -0.03, 0.225]} scale={[0.035, 0.025, 0.02]} />
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.17, 0.16, -0.02]}>
+            <mesh geometry={ball} material={fur} scale={[0.075, 0.075, 0.05]} />
+            <mesh geometry={ball} material={paw} position={[0, 0, 0.025]} scale={[0.045, 0.045, 0.03]} />
+          </group>
+        ))}
+        <Eyes x={0.095} y={0.03} z={0.18} r={0.038} />
+        <Cheeks x={0.16} y={-0.05} z={0.14} />
+      </group>
+    </>
+  )
+}
+
+/* ---------------- 小貓 ---------------- */
+const CAT_TAIL: [number, number, number][] = [
+  [0, 0.04, -0.04],
+  [0, 0.12, -0.08],
+  [0, 0.21, -0.09],
+  [0, 0.29, -0.06],
+]
+function Cat({ head, tail }: ModelRefs) {
+  const fur = flatMat('#fff7f2', 0.95)
+  const patch = flatMat('#f8c79e', 0.9)
+  const gray = flatMat('#cfc4dc', 0.9)
+  const inner = flatMat('#ffc4d6', 0.8)
+  const whisker = flatMat('#d8c8cf', 0.6)
+  return (
+    <>
+      <mesh geometry={ball} material={fur} position={[0, 0.2, -0.04]} scale={[0.17, 0.17, 0.22]} />
+      <mesh geometry={ball} material={patch} position={[0.07, 0.29, -0.1]} scale={[0.11, 0.07, 0.12]} />
+      <Paws mat={fur} x={0.09} z={0.11} r={0.05} back={-0.17} />
+      {/* 翹起來的尾巴 */}
+      <group ref={tail} position={[0, 0.2, -0.24]}>
+        {CAT_TAIL.map((p, i) => (
+          <mesh key={i} geometry={ball} material={i === 3 ? gray : patch} position={p} scale={0.045} />
+        ))}
+      </group>
+      <group ref={head} position={[0, 0.44, 0.1]}>
+        <mesh geometry={ball} material={fur} scale={[0.24, 0.2, 0.2]} />
+        <mesh geometry={ball} material={patch} position={[-0.09, 0.08, 0.06]} scale={[0.11, 0.1, 0.13]} />
+        <mesh geometry={ball} material={gray} position={[0.1, 0.1, 0.02]} scale={[0.09, 0.08, 0.12]} />
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.13, 0.15, -0.01]} rotation={[0, 0, -s * 0.28]}>
+            <mesh geometry={cone} material={s < 0 ? patch : gray} scale={[0.075, 0.13, 0.06]} position={[0, 0.04, 0]} />
+            <mesh geometry={cone} material={inner} scale={[0.04, 0.08, 0.03]} position={[0, 0.03, 0.025]} />
+          </group>
+        ))}
+        <mesh geometry={ball} material={inner} position={[0, -0.04, 0.2]} scale={[0.022, 0.016, 0.014]} />
+        {/* 鬍鬚 */}
+        {[-1, 1].map((s) => (
+          <group key={s}>
+            <mesh material={whisker} position={[s * 0.19, -0.03, 0.14]} rotation={[0, 0, s * 0.12]}>
+              <boxGeometry args={[0.1, 0.006, 0.006]} />
+            </mesh>
+            <mesh material={whisker} position={[s * 0.19, -0.07, 0.14]} rotation={[0, 0, -s * 0.15]}>
+              <boxGeometry args={[0.1, 0.006, 0.006]} />
+            </mesh>
+          </group>
+        ))}
+        <Eyes x={0.09} y={0.01} z={0.17} r={0.042} />
+        <Cheeks x={0.14} y={-0.06} z={0.14} r={0.045} />
+      </group>
+    </>
+  )
+}
+
+/** 不會走動的小貓（咖啡店裡用） */
+export function CatFigure() {
+  const head = useRef<THREE.Group>(null!)
+  const tail = useRef<THREE.Group>(null!)
+  return <Cat head={head} tail={tail} />
+}
+
+const MODELS = { bunny: Bunny, fox: Fox, sheep: Sheep, squirrel: Squirrel, bear: Bear, cat: Cat }
 
 type Mode = 'idle' | 'hop' | 'look' | 'happy'
 
@@ -173,7 +320,7 @@ function angleDamp(a: number, b: number, lambda: number, dt: number) {
   return a + d * (1 - Math.exp(-lambda * dt))
 }
 
-function Animal({ kind, home, seed }: { kind: AnimalKind; home: [number, number]; seed: number }) {
+function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, number]; seed: number; size: number }) {
   const root = useRef<THREE.Group>(null!)
   const body = useRef<THREE.Group>(null!)
   const head = useRef<THREE.Group>(null!)
@@ -193,8 +340,8 @@ function Animal({ kind, home, seed }: { kind: AnimalKind; home: [number, number]
     hops: 0,
     hoverScale: 1,
   })
-  const hopHeight = kind === 'bunny' ? 0.42 : kind === 'fox' ? 0.3 : 0.22
-  const hopTime = kind === 'sheep' ? 0.62 : 0.5
+  const hopHeight = { bunny: 0.36, fox: 0.28, sheep: 0.2, squirrel: 0.34, bear: 0.16, cat: 0.26 }[kind]
+  const hopTime = kind === 'sheep' || kind === 'bear' ? 0.62 : 0.5
 
   const pickTarget = useMemo(
     () => (s: typeof st.current) => {
@@ -307,14 +454,14 @@ function Animal({ kind, home, seed }: { kind: AnimalKind; home: [number, number]
 
     root.current.position.set(s.pos.x, groundHeight(s.pos.x, s.pos.y) + yOff, s.pos.y)
     root.current.rotation.y = s.facing + spin
-    root.current.scale.setScalar(s.hoverScale)
+    root.current.scale.setScalar(s.hoverScale * size)
     body.current.scale.set(1 - squash * 0.5, 1 + squash, 1 - squash * 0.5)
     if (head.current) {
       head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, headYaw, 8, dt)
       head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headPitch, 8, dt)
     }
     if (tail.current) {
-      const wag = kind === 'fox' ? Math.sin(time * 6 + seed) * 0.35 : Math.sin(time * 9 + seed) * 0.15
+      const wag = kind === 'fox' || kind === 'cat' || kind === 'squirrel' ? Math.sin(time * 6 + seed) * 0.35 : Math.sin(time * 9 + seed) * 0.15
       tail.current.rotation.y = s.mode === 'happy' ? wag * 2 : wag
     }
   })
@@ -341,17 +488,20 @@ function Animal({ kind, home, seed }: { kind: AnimalKind; home: [number, number]
   )
 }
 
-export const ANIMALS: { kind: AnimalKind; home: [number, number] }[] = [
-  { kind: 'bunny', home: [2.6, 0.6] },
-  { kind: 'fox', home: [-1.3, 2.4] },
-  { kind: 'sheep', home: [0.9, -2.2] },
+export const ANIMALS: { kind: AnimalKind; home: [number, number]; size: number }[] = [
+  { kind: 'bunny', home: [2.2, -0.2], size: 0.85 },
+  { kind: 'fox', home: [-0.9, 3.2], size: 1.1 },
+  { kind: 'sheep', home: [1.4, -2.2], size: 1.15 },
+  { kind: 'squirrel', home: [3.5, -0.9], size: 0.9 },
+  { kind: 'bear', home: [3.2, 1.4], size: 1.2 },
+  { kind: 'cat', home: [-2.6, 3.4], size: 1.0 },
 ]
 
 export function Animals() {
   return (
     <>
       {ANIMALS.map((a, i) => (
-        <Animal key={a.kind} kind={a.kind} home={a.home} seed={i * 1.37} />
+        <Animal key={a.kind} kind={a.kind} home={a.home} seed={i * 1.37} size={a.size} />
       ))}
     </>
   )

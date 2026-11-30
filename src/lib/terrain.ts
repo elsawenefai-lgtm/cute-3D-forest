@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export const ISLAND_RADIUS = 6.2
+export const ISLAND_RADIUS = 8
 export const WATER_LEVEL = -0.22
 
 /** 草地高度：柔和起伏，越靠近邊緣越平 */

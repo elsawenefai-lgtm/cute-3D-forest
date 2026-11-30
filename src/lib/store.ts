@@ -1,17 +1,21 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_LOOKS, type Gender, type Look } from './look'
 
-export type SceneId = 'outdoor' | 'indoor'
-export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress'
+export type SceneId = 'outdoor' | 'indoor' | 'cafe'
+export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress' | 'drink'
+/** 咖啡店的飲料 */
+export type DrinkId = 'latte' | 'cappuccino' | 'cocoa' | 'matcha'
 
 export interface AppState {
   scene: SceneId
   /** 這次進入場景的方式，決定小人物出現在哪裡 */
-  entry: 'start' | 'fromIndoor' | 'fromOutdoor'
+  entry: 'start' | 'fromIndoor' | 'fromOutdoor' | 'fromCafe'
   fading: boolean
   gender: Gender
   looks: Record<Gender, Look>
-  panel: 'none' | 'wardrobe'
+  panel: 'none' | 'wardrobe' | 'cafeMenu'
+  /** 手上拿著的飲料 */
+  holding: DrinkId | null
   activity: Activity
   toast: string | null
 }
@@ -42,6 +46,7 @@ let state: AppState = {
   fading: false,
   activity: 'idle',
   panel: 'none',
+  holding: null,
   toast: null,
   ...load(),
 }
@@ -90,7 +95,8 @@ export function goToScene(scene: SceneId) {
   if (state.fading || state.scene === scene) return
   appStore.set({ fading: true, panel: 'none' })
   window.setTimeout(() => {
-    appStore.set({ scene, entry: scene === 'indoor' ? 'fromOutdoor' : 'fromIndoor' })
+    const entry = scene !== 'outdoor' ? 'fromOutdoor' : state.scene === 'cafe' ? 'fromCafe' : 'fromIndoor'
+    appStore.set({ scene, entry })
     window.setTimeout(() => appStore.set({ fading: false }), 150)
   }, 480)
 }

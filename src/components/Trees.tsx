@@ -11,7 +11,7 @@ export type TreeColor = 'pink' | 'lavender' | 'mint' | 'peach' | 'sky' | 'butter
 
 export const TREES: { shape: TreeShape; color: TreeColor; x: number; z: number; s: number }[] = [
   { shape: 'puff', color: 'pink', x: -4.2, z: -1.0, s: 1.0 },
-  { shape: 'twin', color: 'lavender', x: 2.6, z: -3.4, s: 1.05 },
+  { shape: 'twin', color: 'lavender', x: 1.5, z: -3.9, s: 1.05 },
   { shape: 'tall', color: 'mint', x: -2.0, z: -4.3, s: 1.0 },
   { shape: 'tall', color: 'peach', x: 4.3, z: -1.4, s: 0.9 },
   { shape: 'puff', color: 'sky', x: -3.8, z: 2.6, s: 0.9 },
@@ -20,6 +20,18 @@ export const TREES: { shape: TreeShape; color: TreeColor; x: number; z: number; 
   { shape: 'twin', color: 'mint', x: -5.1, z: 0.9, s: 0.75 },
   { shape: 'puff', color: 'lavender', x: 1.2, z: 5.0, s: 0.7 },
   { shape: 'puff', color: 'peach', x: -1.6, z: 4.9, s: 0.75 },
+  // 小島變大後外圈新增的樹
+  { shape: 'puff', color: 'sky', x: 6.5, z: 1.6, s: 0.9 },
+  { shape: 'puff', color: 'pink', x: 5.4, z: 4.4, s: 0.75 },
+  { shape: 'twin', color: 'mint', x: 2.4, z: 6.5, s: 0.75 },
+  { shape: 'puff', color: 'butter', x: -1.2, z: 6.8, s: 0.8 },
+  { shape: 'tall', color: 'lavender', x: -4.6, z: 5.2, s: 0.95 },
+  { shape: 'puff', color: 'peach', x: -6.6, z: 2.6, s: 1.0 },
+  { shape: 'twin', color: 'pink', x: -6.8, z: -1.6, s: 1.0 },
+  { shape: 'puff', color: 'mint', x: -5.4, z: -4.6, s: 1.05 },
+  { shape: 'tall', color: 'sky', x: -2.6, z: -6.6, s: 1.0 },
+  { shape: 'puff', color: 'lavender', x: 0.6, z: -6.8, s: 0.9 },
+  { shape: 'tall', color: 'butter', x: 7.0, z: -0.4, s: 0.9 },
 ]
 
 /** 每種顏色三個層次：主色 / 亮部 / 暗部 */

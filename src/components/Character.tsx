@@ -6,6 +6,8 @@ import { marker, player, setActivity } from '../lib/player'
 import { isTap, useHover } from '../lib/interaction'
 import type { HairStyle, Look } from '../lib/look'
 import { emitParticles } from './Particles'
+import { drinkById } from '../lib/cafeLayout'
+import type { DrinkId } from '../lib/store'
 
 /* 小人物的尺寸（腳底在 y = 0，總高約 1.5） */
 const HIP_Y = 0.47
@@ -49,6 +51,32 @@ const blush = new THREE.MeshStandardMaterial({ color: '#ff9fb8', roughness: 0.8,
 const ribbon = new THREE.MeshStandardMaterial({ color: '#ff6f9c', roughness: 0.6 })
 const bookMat = new THREE.MeshStandardMaterial({ color: '#7ab8ff', roughness: 0.7 })
 const cookieMat = new THREE.MeshStandardMaterial({ color: '#d99a5b', roughness: 0.8 })
+
+/* 手上拿的咖啡杯 */
+const cupGeo = new THREE.CylinderGeometry(0.075, 0.058, 0.13, 20)
+const cupTopGeo = new THREE.CylinderGeometry(0.066, 0.066, 0.01, 20)
+const handleGeo = new THREE.TorusGeometry(0.035, 0.011, 8, 16)
+const cupMat = new THREE.MeshStandardMaterial({ color: '#fff3f6', roughness: 0.5 })
+const sleeveMat = new THREE.MeshStandardMaterial({ color: '#ffb3c8', roughness: 0.7 })
+const foamMat = new THREE.MeshStandardMaterial({ color: '#fffaf2', roughness: 0.6 })
+
+function Cup({ drink }: { drink: DrinkId }) {
+  const color = drinkById(drink).color
+  return (
+    <group>
+      <mesh geometry={cupGeo} material={cupMat} />
+      <mesh material={sleeveMat} position={[0, -0.005, 0]}>
+        <cylinderGeometry args={[0.072, 0.064, 0.05, 20]} />
+      </mesh>
+      <mesh geometry={cupTopGeo} position={[0, 0.06, 0]}>
+        <meshStandardMaterial color={color} roughness={0.5} />
+      </mesh>
+      {/* 奶泡愛心拉花 */}
+      <mesh geometry={ball} material={foamMat} position={[0, 0.066, 0]} scale={[0.03, 0.006, 0.026]} />
+      <mesh geometry={handleGeo} material={cupMat} position={[0.075, 0, 0]} />
+    </group>
+  )
+}
 
 type Mats = Record<'skin' | 'hair' | 'top' | 'topDark' | 'bottom' | 'shoe', THREE.MeshStandardMaterial>
 
@@ -175,6 +203,8 @@ interface CharacterProps {
 export function Character({ scale, speed, heightAt }: CharacterProps) {
   const look = useApp((s) => s.looks[s.gender])
   const activity = useApp((s) => s.activity)
+  const holding = useApp((s) => s.holding)
+  const cup = useRef<THREE.Group>(null)
   const { hovered, handlers } = useHover()
 
   const root = useRef<THREE.Group>(null!)
@@ -310,6 +340,13 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
         aBz = 0.45
         aAx = -0.5
         headX = 0.05 + chew * 0.05
+      } else if (act === 'drink') {
+        // 慢慢把杯子舉到嘴邊啜一口
+        const sip = Math.pow(0.5 + 0.5 * Math.sin(t * 1.5), 3)
+        aBx = -1.0 - sip * 1.35
+        aBz = 0.42
+        aAx = -0.5
+        headX = 0.04 - sip * 0.12
       } else {
         aAx = aBx = -0.5
         headY = Math.sin(t * 0.6) * 0.2
@@ -328,6 +365,11 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
       bob = Math.sin(t * 2.2) * 0.008
       headY = Math.sin(t * 0.5) * 0.18
     }
+    // 手上拿著飲料時，右手一直端在胸前
+    if (holding && player.pose === 'stand') {
+      aBx = -0.85
+      aBz = 0.2
+    }
     if (player.cheer < 1 && player.pose === 'stand') {
       aAz = 2.6 + Math.sin(t * 20) * 0.2
       aBz = -2.6 - Math.sin(t * 20) * 0.2
@@ -343,6 +385,11 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
     head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, headY, 6, dt)
     head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headX, 6, dt)
     bodyG.current.position.y = bob
+    // 杯子保持直立，啜飲時才微微傾斜
+    if (cup.current) {
+      const tilt = act === 'drink' ? Math.max(0, -armB.current.rotation.x - 1.9) * 0.9 : 0
+      cup.current.rotation.x = -armB.current.rotation.x - tilt
+    }
 
     // ---- 眨眼 / 閉眼 ----
     const sleeping = act === 'sleep'
@@ -421,6 +468,13 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
           <group ref={armB} position={[-0.22, SHOULDER_Y, 0]}>
             <Arm look={look} m={mats} />
             {activity === 'eat' && <mesh geometry={cookieGeo} material={cookieMat} position={[0.02, -0.44, 0.05]} rotation={[0, 0, Math.PI / 2]} />}
+            {holding && (
+              <group position={[0, -0.47, 0.06]}>
+                <group ref={cup}>
+                  <Cup drink={holding} />
+                </group>
+              </group>
+            )}
           </group>
           {activity === 'read' && (
             <mesh geometry={bookGeo} material={bookMat} position={[0, 0.66, 0.34]} rotation={[-0.5, 0, 0]} />

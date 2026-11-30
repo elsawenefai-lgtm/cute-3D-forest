@@ -628,3 +628,61 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .popover, .activity, .toast, .wardrobe { animation: none; }
 }
+
+/* ---------- 咖啡店菜單 ---------- */
+.cafe-menu {
+  bottom: auto;
+  max-height: calc(100vh - 120px);
+}
+
+.menu-item {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 8px rgba(214, 120, 160, 0.12);
+}
+
+.menu-item__cup {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 22px;
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75);
+}
+
+.menu-item__text {
+  display: grid;
+  gap: 2px;
+}
+
+.menu-item__text strong {
+  font-size: 15px;
+}
+
+.menu-item__text small {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.menu-item__buy {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.menu-item__price {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.door-btns {
+  display: flex;
+  gap: 6px;
+}

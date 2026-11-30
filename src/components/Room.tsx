@@ -164,7 +164,7 @@ function Snacks({ snacks }: { snacks: { current: SnackState[] } }) {
 }
 
 /* ---------------- 窗外天空 ---------------- */
-function useSkyMaterial() {
+export function useSkyMaterial() {
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -192,7 +192,7 @@ function useSkyMaterial() {
   return mat
 }
 
-function Window({ w, h, sky }: { w: number; h: number; sky: THREE.Material }) {
+export function Window({ w, h, sky, curtain = '#ffb3c8' }: { w: number; h: number; sky: THREE.Material; curtain?: string }) {
   const frame = flatMat('#fff6f0')
   return (
     <group>
@@ -217,7 +217,7 @@ function Window({ w, h, sky }: { w: number; h: number; sky: THREE.Material }) {
       </mesh>
       {/* 窗簾 */}
       {[-1, 1].map((s) => (
-        <mesh key={`c${s}`} position={[s * (w / 2 + 0.12), -0.05, 0.1]} material={softMat('#ffb3c8', 1)}>
+        <mesh key={`c${s}`} position={[s * (w / 2 + 0.12), -0.05, 0.1]} material={softMat(curtain, 1)}>
           <boxGeometry args={[0.26, h + 0.4, 0.05]} />
         </mesh>
       ))}
@@ -229,7 +229,7 @@ function Window({ w, h, sky }: { w: number; h: number; sky: THREE.Material }) {
 }
 
 /* ---------------- 牆面（鏡頭在牆外時自動隱藏） ---------------- */
-function Wall({ position, rotationY, normal, children }: { position: [number, number, number]; rotationY: number; normal: [number, number, number]; children: ReactNode }) {
+export function Wall({ position, rotationY, normal, children }: { position: [number, number, number]; rotationY: number; normal: [number, number, number]; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null!)
   const n = useMemo(() => new THREE.Vector3(...normal), [normal])
   const p = useMemo(() => new THREE.Vector3(...position), [position])
@@ -245,9 +245,9 @@ function Wall({ position, rotationY, normal, children }: { position: [number, nu
 }
 
 /** 一面牆：寬 w、以本地 +z 為室內方向，可挖一個門洞 */
-function WallPanel({ w, door }: { w: number; door?: { at: number; width: number; height: number } }) {
-  const wall = softMat('#ffe1e8', 0.95)
-  const wains = softMat('#ffc9d6', 0.95)
+export function WallPanel({ w, door, wallColor = '#ffe1e8', wainsColor = '#ffc9d6' }: { w: number; door?: { at: number; width: number; height: number }; wallColor?: string; wainsColor?: string }) {
+  const wall = softMat(wallColor, 0.95)
+  const wains = softMat(wainsColor, 0.95)
   const trim = softMat('#fff6f0', 0.8)
   const pieces: { x: number; y: number; w: number; h: number }[] = []
   if (door) {
@@ -284,10 +284,10 @@ function WallPanel({ w, door }: { w: number; door?: { at: number; width: number;
 }
 
 /* ---------------- 房門（可自由進出） ---------------- */
-function RoomDoor({ sky }: { sky: THREE.Material }) {
+export function RoomDoor({ sky, onExit = exitRoom, color = '#e7ad74' }: { sky: THREE.Material; onExit?: () => void; color?: string }) {
   const { hovered, handlers } = useHover()
   const panel = useRef<THREE.Group>(null!)
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e7ad74', roughness: 0.8, emissive: new THREE.Color('#e7ad74'), emissiveIntensity: 0 }), [])
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.8, emissive: new THREE.Color(color), emissiveIntensity: 0 }), [color])
   useFrame((_, dt) => {
     doors.indoor.value = THREE.MathUtils.damp(doors.indoor.value, doors.indoor.target, 6, dt)
     panel.current.rotation.y = -doors.indoor.value * 1.45
@@ -296,7 +296,7 @@ function RoomDoor({ sky }: { sky: THREE.Material }) {
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (!isTap(e)) return
-    exitRoom()
+    onExit()
   }
   // 本地座標：門洞中心在 x = 0，室內朝 +z
   return (
