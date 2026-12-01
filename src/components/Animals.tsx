@@ -310,6 +310,13 @@ export function CatFigure() {
   return <Cat head={head} tail={tail} />
 }
 
+/** 不會走動的小熊（麵包店的店長） */
+export function BearFigure() {
+  const head = useRef<THREE.Group>(null!)
+  const tail = useRef<THREE.Group>(null!)
+  return <Bear head={head} tail={tail} />
+}
+
 const MODELS = { bunny: Bunny, fox: Fox, sheep: Sheep, squirrel: Squirrel, bear: Bear, cat: Cat }
 
 type Mode = 'idle' | 'hop' | 'look' | 'happy'
@@ -493,7 +500,7 @@ export const ANIMALS: { kind: AnimalKind; home: [number, number]; size: number }
   { kind: 'fox', home: [-0.9, 3.2], size: 1.1 },
   { kind: 'sheep', home: [1.4, -2.2], size: 1.15 },
   { kind: 'squirrel', home: [3.5, -0.9], size: 0.9 },
-  { kind: 'bear', home: [3.2, 1.4], size: 1.2 },
+  { kind: 'bear', home: [2.8, 2.1], size: 1.2 },
   { kind: 'cat', home: [-2.6, 3.4], size: 1.0 },
 ]
 

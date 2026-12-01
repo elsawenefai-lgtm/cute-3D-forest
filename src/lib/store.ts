@@ -1,21 +1,25 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_LOOKS, type Gender, type Look } from './look'
 
-export type SceneId = 'outdoor' | 'indoor' | 'cafe'
+export type SceneId = 'outdoor' | 'indoor' | 'cafe' | 'bakery'
 export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress' | 'drink'
 /** 咖啡店的飲料 */
 export type DrinkId = 'latte' | 'cappuccino' | 'cocoa' | 'matcha'
+/** 麵包店的麵包 */
+export type BreadId = 'melon' | 'hazelnut' | 'crumble' | 'matcha' | 'peanut' | 'donut' | 'catToast'
 
 export interface AppState {
   scene: SceneId
   /** 這次進入場景的方式，決定小人物出現在哪裡 */
-  entry: 'start' | 'fromIndoor' | 'fromOutdoor' | 'fromCafe'
+  entry: 'start' | 'fromIndoor' | 'fromOutdoor' | 'fromCafe' | 'fromBakery'
   fading: boolean
   gender: Gender
   looks: Record<Gender, Look>
-  panel: 'none' | 'wardrobe' | 'cafeMenu'
+  panel: 'none' | 'wardrobe' | 'cafeMenu' | 'bakeryShop'
   /** 手上拿著的飲料 */
   holding: DrinkId | null
+  /** 提著的麵包紙袋裡有幾個麵包（0 = 沒有提袋子） */
+  bag: number
   activity: Activity
   toast: string | null
 }
@@ -47,6 +51,7 @@ let state: AppState = {
   activity: 'idle',
   panel: 'none',
   holding: null,
+  bag: 0,
   toast: null,
   ...load(),
 }
@@ -95,7 +100,7 @@ export function goToScene(scene: SceneId) {
   if (state.fading || state.scene === scene) return
   appStore.set({ fading: true, panel: 'none' })
   window.setTimeout(() => {
-    const entry = scene !== 'outdoor' ? 'fromOutdoor' : state.scene === 'cafe' ? 'fromCafe' : 'fromIndoor'
+    const entry = scene !== 'outdoor' ? 'fromOutdoor' : state.scene === 'cafe' ? 'fromCafe' : state.scene === 'bakery' ? 'fromBakery' : 'fromIndoor'
     appStore.set({ scene, entry })
     window.setTimeout(() => appStore.set({ fading: false }), 150)
   }, 480)

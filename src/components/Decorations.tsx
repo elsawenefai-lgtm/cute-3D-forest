@@ -6,6 +6,7 @@ import { isTap, useHover, useJelly } from '../lib/interaction'
 import { emitParticles } from './Particles'
 import { CABIN } from '../lib/cabinLayout'
 import { POND } from './CabinYard'
+import { occupied } from '../lib/islandLayout'
 
 type V2 = [number, number]
 
@@ -77,7 +78,7 @@ const ROCKS: [number, number, number, string][] = [
   [-5.4, -1.9, 0.42, '#d3c5d1'],
   [-5.0, -2.5, 0.2, '#c4b6c4'],
   [2.2, -1.2, 0.16, '#d8cbd6'],
-  [-3.3, 4.2, 0.26, '#cdbfcf'],
+  [-2.5, 4.4, 0.26, '#cdbfcf'],
 ]
 
 function Rocks() {
@@ -126,7 +127,7 @@ function Mushroom({ x, z, s, tilt, cap }: { x: number; z: number; s: number; til
 const MUSHROOM_GROUPS: { x: number; z: number; items: [number, number, number][] }[] = [
   { x: -2.95, z: 1.75, items: [[0, 0, 0.32], [0.3, 0.15, 0.22], [-0.15, 0.3, 0.18]] },
   { x: -3.5, z: -0.4, items: [[0, 0, 0.26], [0.24, 0.16, 0.17], [-0.2, -0.12, 0.14]] },
-  { x: -1.64, z: -3.63, items: [[0, 0, 0.24], [-0.22, 0.12, 0.16]] },
+  { x: -0.8, z: -3.9, items: [[0, 0, 0.24], [-0.22, 0.12, 0.16]] },
   { x: 3.4, z: -2.5, items: [[0, 0, 0.28], [-0.25, 0.2, 0.2]] },
   { x: -4.5, z: -2.3, items: [[0, 0, 0.26], [0.22, -0.2, 0.18]] },
   { x: 0.8, z: 3.1, items: [[0, 0, 0.22], [0.22, 0.12, 0.15]] },
@@ -169,6 +170,7 @@ function Flowers() {
     const rnd = seeded(7)
     const list: { x: number; z: number; h: number; c: string; s: number }[] = []
     FLOWER_PATCHES.forEach(([px, pz]) => {
+      if (occupied(px, pz, 0.3)) return
       const n = 4 + Math.floor(rnd() * 3)
       const color = PETALS[Math.floor(rnd() * PETALS.length)]
       for (let i = 0; i < n; i++) {
@@ -209,13 +211,14 @@ function GrassTufts() {
   const tufts = useMemo(() => {
     const rnd = seeded(99)
     const list: { x: number; z: number; r: number }[] = []
-    while (list.length < 34) {
+    while (list.length < 48) {
       const a = rnd() * Math.PI * 2
       const r = Math.sqrt(rnd()) * (ISLAND_RADIUS - 0.5)
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
       if (Math.hypot(x - CABIN.x, z - CABIN.z) < 2.05) continue
       if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.2) continue
+      if (occupied(x, z)) continue
       list.push({ x, z, r: rnd() * Math.PI })
     }
     return list

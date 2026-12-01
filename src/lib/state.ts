@@ -21,23 +21,23 @@ interface PresetDef {
 }
 
 const PRESET_DEFS: PresetDef[] = [
-  // 白天：薰衣草紫漸層到粉紅的夢幻天空
+  // 白天：淡藍色天空漸層到淡黃色地平線
   {
-    skyTop: '#b9a6ee', skyBottom: '#ffd3e6', sun: '#fff1ea', sunIntensity: 2.2,
-    hemiSky: '#f3e6ff', hemiGround: '#c8e6b8', hemiIntensity: 1.35, ambient: 0.55,
-    orb: '#fff4c9', cloud: '#fff6fb', glow: 0.3, firefly: 0.5, stars: 0.45,
+    skyTop: '#7fcdf3', skyBottom: '#fff3c8', sun: '#fff6e4', sunIntensity: 2.2,
+    hemiSky: '#e8f6ff', hemiGround: '#cfe8b4', hemiIntensity: 1.35, ambient: 0.58,
+    orb: '#fff4c9', cloud: '#ffffff', glow: 0.3, firefly: 0.4, stars: 0.12,
   },
-  // 黃昏：粉紫晚霞
+  // 黃昏：藍紫天空接暖橘色晚霞
   {
-    skyTop: '#9c86dc', skyBottom: '#ffbcd4', sun: '#ffc2b0', sunIntensity: 1.6,
-    hemiSky: '#ffc8e0', hemiGround: '#a98cc4', hemiIntensity: 1.0, ambient: 0.4,
-    orb: '#fff0c0', cloud: '#ffe2ee', glow: 0.75, firefly: 0.8, stars: 0.7,
+    skyTop: '#8aa4e0', skyBottom: '#ffd0a6', sun: '#ffc9a0', sunIntensity: 1.6,
+    hemiSky: '#ffdcc4', hemiGround: '#a99cc4', hemiIntensity: 1.0, ambient: 0.42,
+    orb: '#fff0c0', cloud: '#fff0e4', glow: 0.75, firefly: 0.8, stars: 0.55,
   },
-  // 夜晚：柔和的紫色星空
+  // 夜晚：深藍色星空
   {
-    skyTop: '#3d3277', skyBottom: '#9b7cc6', sun: '#c3c4ff', sunIntensity: 0.6,
-    hemiSky: '#8a7bd0', hemiGround: '#3a3160', hemiIntensity: 0.65, ambient: 0.26,
-    orb: '#fff6cf', cloud: '#c2b2e6', glow: 1.25, firefly: 1, stars: 1,
+    skyTop: '#1f2d63', skyBottom: '#6f82bd', sun: '#c3d0ff', sunIntensity: 0.6,
+    hemiSky: '#7f93d6', hemiGround: '#323a63', hemiIntensity: 0.65, ambient: 0.26,
+    orb: '#fff6cf', cloud: '#b8c4e8', glow: 1.25, firefly: 1, stars: 1,
   },
 ]
 

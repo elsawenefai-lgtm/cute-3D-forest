@@ -78,6 +78,28 @@ function Cup({ drink }: { drink: DrinkId }) {
   )
 }
 
+/* 麵包店的牛皮紙袋 */
+const bagMat = new THREE.MeshStandardMaterial({ color: '#e2b98a', roughness: 0.9 })
+const bagFoldMat = new THREE.MeshStandardMaterial({ color: '#cfa271', roughness: 0.9 })
+const bagBreadMat = new THREE.MeshStandardMaterial({ color: '#e9a04e', roughness: 0.7 })
+const bagStickerMat = new THREE.MeshStandardMaterial({ color: '#ff9ec0', roughness: 0.6 })
+
+function BreadBag() {
+  return (
+    <group>
+      <mesh material={bagMat} position={[0, -0.1, 0]}>
+        <boxGeometry args={[0.17, 0.2, 0.11]} />
+      </mesh>
+      <mesh material={bagFoldMat} position={[0, 0.005, 0]}>
+        <boxGeometry args={[0.17, 0.025, 0.11]} />
+      </mesh>
+      {/* 從袋口露出來的麵包 */}
+      <mesh geometry={ball} material={bagBreadMat} position={[0.035, 0.03, 0]} rotation={[0, 0, -0.5]} scale={[0.035, 0.07, 0.035]} />
+      <mesh geometry={ball} material={bagStickerMat} position={[0, -0.09, 0.056]} scale={[0.035, 0.035, 0.005]} />
+    </group>
+  )
+}
+
 type Mats = Record<'skin' | 'hair' | 'top' | 'topDark' | 'bottom' | 'shoe', THREE.MeshStandardMaterial>
 
 function Hair({ style, m }: { style: HairStyle; m: THREE.Material }) {
@@ -204,6 +226,7 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
   const look = useApp((s) => s.looks[s.gender])
   const activity = useApp((s) => s.activity)
   const holding = useApp((s) => s.holding)
+  const bag = useApp((s) => s.bag)
   const cup = useRef<THREE.Group>(null)
   const { hovered, handlers } = useHover()
 
@@ -370,6 +393,8 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
       aBx = -0.85
       aBz = 0.2
     }
+    // 提著麵包紙袋時，左手稍微往外張開
+    if (bag > 0 && player.pose === 'stand') aAz = Math.max(aAz, 0.22)
     if (player.cheer < 1 && player.pose === 'stand') {
       aAz = 2.6 + Math.sin(t * 20) * 0.2
       aBz = -2.6 - Math.sin(t * 20) * 0.2
@@ -464,6 +489,11 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
           {/* 手臂 */}
           <group ref={armA} position={[0.22, SHOULDER_Y, 0]}>
             <Arm look={look} m={mats} />
+            {bag > 0 && (
+              <group position={[0.02, -0.47, 0.02]}>
+                <BreadBag />
+              </group>
+            )}
           </group>
           <group ref={armB} position={[-0.22, SHOULDER_Y, 0]}>
             <Arm look={look} m={mats} />

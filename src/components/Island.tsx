@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { ISLAND_RADIUS, flatMat, groundHeight, hash, jitter } from '../lib/terrain'
 import { sceneState } from '../lib/state'
 import { blockPointer } from '../lib/interaction'
+import { cumulusGeometry } from '../lib/cumulus'
 
 /** 讓整座島緩慢上下漂浮 */
 export function IslandRoot({ children }: { children: ReactNode }) {
@@ -39,7 +40,7 @@ function Ground({ onClick }: { onClick?: (e: ThreeEvent<MouseEvent>) => void }) 
 
 
 
-    const r = new THREE.RingGeometry(0.001, ISLAND_RADIUS, 96, 24)
+    const r = new THREE.RingGeometry(0.001, ISLAND_RADIUS, 200, 56)
     r.rotateX(-Math.PI / 2)
     const pos = r.attributes.position as THREE.BufferAttribute
     const colors = new Float32Array(pos.count * 3)
@@ -133,13 +134,15 @@ function ClayBase() {
   )
 }
 
-const seaGeo = new THREE.IcosahedronGeometry(1, 3)
-const SEA_TINTS = ['#ffffff', '#ffe3f0', '#efe4ff', '#ffeef6']
+const R = ISLAND_RADIUS
+const SEA_TINTS = ['#ffffff', '#fffaf0', '#f4f8ff', '#fffdf6']
+const SEA_SHAPES = 6
 
-/** 小島四周和下方軟綿綿的雲海 */
+/** 小島四周和下方軟綿綿的積雲雲海 */
 function CloudSea() {
+  const geos = useMemo(() => Array.from({ length: SEA_SHAPES }, (_, i) => cumulusGeometry(101 + i * 13, 2.4 + (i % 3) * 0.6, '#d9e3f5')), [])
   const puffs = useMemo(() => {
-    const list: { x: number; y: number; z: number; s: number; c: string; ph: number }[] = []
+    const list: { x: number; y: number; z: number; s: number; c: number; g: number; ry: number; ph: number }[] = []
     let k = 0
     const ring = (n: number, r0: number, r1: number, y0: number, y1: number, s0: number, s1: number) => {
       for (let i = 0; i < n; i++) {
@@ -150,18 +153,22 @@ function CloudSea() {
           y: y0 + hash(i, n, 3) * (y1 - y0),
           z: Math.sin(a) * r,
           s: s0 + hash(i, n, 4) * (s1 - s0),
-          c: SEA_TINTS[k++ % SEA_TINTS.length],
+          c: k % SEA_TINTS.length,
+          g: k++ % SEA_SHAPES,
+          // 雲的長邊沿著圓周排列
+          ry: -a - Math.PI / 2 + (hash(i, n, 6) - 0.5) * 0.6,
           ph: hash(i, n, 5) * 6,
         })
       }
     }
-    ring(22, 9.6, 11.4, -2.3, -1.5, 1.3, 2.1)
-    ring(16, 12.5, 15.5, -3.6, -2.6, 1.6, 2.5)
-    ring(10, 4.5, 8, -4.8, -4.0, 2, 2.8)
+    ring(19, R + 1.8, R + 3.2, -2.6, -1.8, 1.15, 1.6)
+    ring(16, R + 5, R + 8, -3.8, -2.8, 1.6, 2.3)
+    ring(12, R + 9.5, R + 13, -4.6, -3.6, 2.1, 2.8)
+    ring(8, 3.5, R - 1, -5.4, -4.6, 1.8, 2.4)
     return list
   }, [])
   const mats = useMemo(
-    () => SEA_TINTS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, emissive: new THREE.Color(c), emissiveIntensity: 0.25 })),
+    () => SEA_TINTS.map((c) => new THREE.MeshStandardMaterial({ color: c, vertexColors: true, roughness: 1, emissive: new THREE.Color(c), emissiveIntensity: 0.22 })),
     [],
   )
   const refs = useRef<THREE.Mesh[]>([])
@@ -172,7 +179,10 @@ function CloudSea() {
       if (m) m.position.y = p.y + Math.sin(t * 0.5 + p.ph) * 0.12
     })
     const night = sceneState.nums.stars
-    mats.forEach((m) => (m.emissiveIntensity = 0.25 - night * 0.15))
+    mats.forEach((m, i) => {
+      m.color.set(SEA_TINTS[i]).multiply(sceneState.colors.cloud)
+      m.emissiveIntensity = 0.22 - night * 0.16
+    })
   })
   return (
     <>
@@ -182,10 +192,11 @@ function CloudSea() {
           ref={(m) => {
             if (m) refs.current[i] = m
           }}
-          geometry={seaGeo}
-          material={mats[SEA_TINTS.indexOf(p.c)]}
+          geometry={geos[p.g]}
+          material={mats[p.c]}
           position={[p.x, p.y, p.z]}
-          scale={[p.s, p.s * 0.72, p.s]}
+          rotation={[0, p.ry, 0]}
+          scale={p.s}
           {...blockPointer}
         />
       ))}
@@ -193,47 +204,51 @@ function CloudSea() {
   )
 }
 
-const rockletGeo = jitter(new THREE.DodecahedronGeometry(1, 0), 0.25, 3)
+const rockletGeo = jitter(new THREE.DodecahedronGeometry(1, 1), 0.18, 3)
+const capGeo = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2)
 
-/** 小島下方漂浮的小碎石 */
+/** 小島外圍漂浮的迷你小島（上面有一撮草） */
 function FloatingRocks() {
   const items = useMemo(
     () => [
-      { r: 8.2, a: 0.6, y: -3.6, s: 0.4, c: "#c9a877" },
-      { r: 9.0, a: 2.4, y: -2.8, s: 0.3, c: '#d6c4ff' },
-      { r: 7.2, a: 4.0, y: -4.6, s: 0.34, c: '#ffc2d6' },
-      { r: 8.6, a: 5.3, y: -3.9, s: 0.24, c: "#b49266" },
+      { r: R + 2.6, a: 0.6, y: -1.2, s: 0.42 },
+      { r: R + 4.0, a: 2.3, y: 0.4, s: 0.55 },
+      { r: R + 2.2, a: 3.3, y: -2.2, s: 0.32 },
+      { r: R + 3.4, a: 4.4, y: -0.6, s: 0.5 },
+      { r: R + 4.6, a: 5.4, y: 1.2, s: 0.38 },
+      { r: R + 1.8, a: 1.5, y: -3.0, s: 0.3 },
     ],
     [],
   )
-  const refs = useRef<THREE.Mesh[]>([])
+  const refs = useRef<THREE.Group[]>([])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     items.forEach((it, i) => {
       const m = refs.current[i]
       if (!m) return
-      const a = it.a + t * 0.05
+      const a = it.a + t * 0.03
       m.position.set(Math.cos(a) * it.r, it.y + Math.sin(t * 0.9 + i * 2) * 0.25, Math.sin(a) * it.r)
-      m.rotation.set(t * 0.2 + i, t * 0.3, 0)
+      m.rotation.set(Math.sin(t * 0.5 + i) * 0.06, t * 0.1 + i, Math.cos(t * 0.4 + i) * 0.06)
     })
   })
   return (
     <>
       {items.map((it, i) => (
-        <mesh
+        <group
           key={i}
           ref={(m) => {
             if (m) refs.current[i] = m
           }}
-          geometry={rockletGeo}
-          material={flatMat(it.c, 0.95)}
           scale={it.s}
-          castShadow
-        />
+        >
+          <mesh geometry={rockletGeo} material={flatMat(i % 2 ? '#d8b98f' : '#e3c7a2', 0.95)} position={[0, -0.55, 0]} scale={[1, 1.1, 1]} castShadow />
+          <mesh geometry={capGeo} material={flatMat('#a9db8e', 0.9)} position={[0, -0.12, 0]} scale={[1.12, 0.32, 1.12]} castShadow />
+        </group>
       ))}
     </>
   )
 }
+
 
 export function Island({ onGroundClick }: { onGroundClick?: (e: ThreeEvent<MouseEvent>) => void }) {
   return (

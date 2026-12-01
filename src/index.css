@@ -21,7 +21,7 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: linear-gradient(#ffb8d2, #fff0e8);
+  background: linear-gradient(#8fd3f5, #fff4cf);
 }
 
 .app {
@@ -685,4 +685,108 @@ body,
 .door-btns {
   display: flex;
   gap: 6px;
+}
+
+/* ---------- 麵包店麵包櫃 ---------- */
+.bakery-shop {
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  max-height: none;
+  width: 350px;
+}
+
+.bakery-shop .wardrobe__body {
+  gap: 10px;
+}
+
+.bakery-shop .menu-item {
+  grid-template-columns: 46px 1fr auto;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.bakery-shop .menu-item.is-picked {
+  background: rgba(255, 246, 220, 0.95);
+  box-shadow: 0 0 0 2px #f5bf3c, 0 2px 8px rgba(214, 160, 80, 0.2);
+}
+
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qty__btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(214, 120, 160, 0.18);
+  transition: transform 0.15s ease;
+}
+
+.qty__btn:active {
+  transform: scale(0.9);
+}
+
+.qty__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.qty__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.qty__n {
+  min-width: 16px;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px 18px;
+  border-top: 1px dashed rgba(154, 106, 128, 0.3);
+}
+
+.checkout__sum {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.checkout__sum span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.checkout__sum strong {
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.primary-btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .bakery-shop {
+    width: auto;
+    max-height: 62vh;
+  }
 }

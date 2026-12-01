@@ -9,14 +9,17 @@ import { Outdoor } from './components/Outdoor'
 import { Room } from './components/Room'
 import { CafeRoom } from './components/CafeRoom'
 import { CafeMenu } from './components/CafeMenu'
+import { BakeryRoom } from './components/BakeryRoom'
+import { BakeryShop } from './components/BakeryShop'
 import { Particles } from './components/Particles'
 import { UI } from './components/UI'
 import { WardrobePanel } from './components/WardrobePanel'
 
 const CAMERA: Record<SceneId, { pos: [number, number, number]; target: [number, number, number]; min: number; max: number; minPolar: number; maxPolar: number }> = {
-  outdoor: { pos: [19, 12.5, 19], target: [0, 0.6, 0], min: 9, max: 40, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.56 },
+  outdoor: { pos: [22.5, 14.8, 22.5], target: [0, 0.6, 0], min: 10, max: 46, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.56 },
   indoor: { pos: [-2.4, 6.4, 9.4], target: [0, 0.9, -0.3], min: 5, max: 14, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.46 },
   cafe: { pos: [-2.4, 6.4, 9.4], target: [0, 0.9, -0.3], min: 5, max: 14, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.46 },
+  bakery: { pos: [-2.4, 6.4, 9.4], target: [0, 0.9, -0.3], min: 5, max: 14, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.46 },
 }
 
 /** 切換場景時把鏡頭移到該場景的預設位置 */
@@ -49,7 +52,7 @@ export default function App() {
     <div className={`app app--${mode}`}>
       <Canvas shadows flat dpr={[1, 2]} camera={{ position: cam.pos, fov: 40, near: 0.1, far: 300 }} gl={{ antialias: true }}>
         <SceneClock />
-        {scene === 'outdoor' ? <Outdoor /> : scene === 'cafe' ? <CafeRoom /> : <Room />}
+        {scene === 'outdoor' ? <Outdoor /> : scene === 'cafe' ? <CafeRoom /> : scene === 'bakery' ? <BakeryRoom /> : <Room />}
         <Particles />
         <OrbitControls
           makeDefault
@@ -68,8 +71,9 @@ export default function App() {
       <UI mode={mode} onModeChange={setMode} autoRotate={autoRotate} onAutoRotateChange={setAutoRotate} />
       <WardrobePanel />
       <CafeMenu />
+      <BakeryShop />
       <div className={`fade ${fading ? 'is-on' : ''}`} aria-hidden={!fading}>
-        <span>{scene === 'outdoor' ? '🚪 打開門…' : scene === 'cafe' ? '🔔 叮鈴～謝謝光臨' : '🌿 出門囉…'}</span>
+        <span>{scene === 'outdoor' ? '🚪 打開門…' : scene === 'cafe' ? '🔔 叮鈴～謝謝光臨' : scene === 'bakery' ? '🥐 謝謝光臨，歡迎再來～' : '🌿 出門囉…'}</span>
       </div>
     </div>
   )

@@ -5,33 +5,30 @@ import { flatMat, groundHeight, seeded } from '../lib/terrain'
 import { isTap, useGlow, useHover, useJelly } from '../lib/interaction'
 import { emitParticles } from './Particles'
 
-/** 棉花糖樹的外型：圓蓬蓬 / 疊三層的高塔 / 兩球的雙蓬 */
-export type TreeShape = 'puff' | 'tall' | 'twin'
+/** 棉花糖樹分成兩種：樹幹長、樹冠大的高樹，以及矮矮圓圓的小樹 */
+export type TreeShape = 'tall' | 'short'
 export type TreeColor = 'pink' | 'lavender' | 'mint' | 'peach' | 'sky' | 'butter'
 
 export const TREES: { shape: TreeShape; color: TreeColor; x: number; z: number; s: number }[] = [
-  { shape: 'puff', color: 'pink', x: -4.2, z: -1.0, s: 1.0 },
-  { shape: 'twin', color: 'lavender', x: 1.5, z: -3.9, s: 1.05 },
-  { shape: 'tall', color: 'mint', x: -2.0, z: -4.3, s: 1.0 },
-  { shape: 'tall', color: 'peach', x: 4.3, z: -1.4, s: 0.9 },
-  { shape: 'puff', color: 'sky', x: -3.8, z: 2.6, s: 0.9 },
-  { shape: 'puff', color: 'butter', x: 4.5, z: 2.0, s: 0.85 },
-  { shape: 'tall', color: 'pink', x: 0.3, z: -4.9, s: 0.8 },
-  { shape: 'twin', color: 'mint', x: -5.1, z: 0.9, s: 0.75 },
-  { shape: 'puff', color: 'lavender', x: 1.2, z: 5.0, s: 0.7 },
-  { shape: 'puff', color: 'peach', x: -1.6, z: 4.9, s: 0.75 },
-  // 小島變大後外圈新增的樹
-  { shape: 'puff', color: 'sky', x: 6.5, z: 1.6, s: 0.9 },
-  { shape: 'puff', color: 'pink', x: 5.4, z: 4.4, s: 0.75 },
-  { shape: 'twin', color: 'mint', x: 2.4, z: 6.5, s: 0.75 },
-  { shape: 'puff', color: 'butter', x: -1.2, z: 6.8, s: 0.8 },
-  { shape: 'tall', color: 'lavender', x: -4.6, z: 5.2, s: 0.95 },
-  { shape: 'puff', color: 'peach', x: -6.6, z: 2.6, s: 1.0 },
-  { shape: 'twin', color: 'pink', x: -6.8, z: -1.6, s: 1.0 },
-  { shape: 'puff', color: 'mint', x: -5.4, z: -4.6, s: 1.05 },
-  { shape: 'tall', color: 'sky', x: -2.6, z: -6.6, s: 1.0 },
-  { shape: 'puff', color: 'lavender', x: 0.6, z: -6.8, s: 0.9 },
-  { shape: 'tall', color: 'butter', x: 7.0, z: -0.4, s: 0.9 },
+  // 高樹：放在小島後方與兩側，不擋住前面的景色
+  { shape: 'tall', color: 'mint', x: -5.7, z: -3.0, s: 1.0 },
+  { shape: 'tall', color: 'pink', x: -0.5, z: -6.6, s: 1.0 },
+  { shape: 'tall', color: 'sky', x: 6.3, z: -1.6, s: 0.95 },
+  { shape: 'tall', color: 'peach', x: -3.1, z: -5.2, s: 0.95 },
+  { shape: 'tall', color: 'lavender', x: 1.3, z: -6.5, s: 0.9 },
+  // 矮樹
+  { shape: 'short', color: 'butter', x: -4.2, z: -1.1, s: 0.85 },
+  { shape: 'short', color: 'pink', x: 6.2, z: 0.9, s: 0.8 },
+  { shape: 'short', color: 'mint', x: 0.9, z: 5.7, s: 0.8 },
+  { shape: 'short', color: 'peach', x: -0.9, z: 6.6, s: 0.72 },
+  { shape: 'short', color: 'lavender', x: 4.0, z: 5.0, s: 0.78 },
+  { shape: 'short', color: 'sky', x: -6.4, z: -0.9, s: 0.8 },
+  { shape: 'short', color: 'butter', x: 1.7, z: -3.9, s: 0.75 },
+  // 小島變大後外圈補上的樹
+  { shape: 'tall', color: 'butter', x: -7.9, z: -2.8, s: 0.95 },
+  { shape: 'short', color: 'pink', x: 1.2, z: -8.3, s: 0.8 },
+  { shape: 'short', color: 'mint', x: -7.4, z: 4.8, s: 0.8 },
+  { shape: 'short', color: 'peach', x: 8.0, z: -3.2, s: 0.78 },
 ]
 
 /** 每種顏色三個層次：主色 / 亮部 / 暗部 */
@@ -79,18 +76,10 @@ function cloud(rnd: () => number, cx: number, cy: number, size: number): Puff[] 
 function buildCanopy(shape: TreeShape, seed: number): { puffs: Puff[]; top: number } {
   const rnd = seeded(seed)
   if (shape === 'tall') {
-    return {
-      puffs: [...cloud(rnd, 0, 0.55, 0.72), ...cloud(rnd, 0, 1.2, 0.56), ...cloud(rnd, 0, 1.75, 0.4)],
-      top: 2.1,
-    }
+    // 大大的圓樹冠：底下一團大的，上面再疊一團
+    return { puffs: [...cloud(rnd, 0, 0.75, 1.05), ...cloud(rnd, 0.15, 1.55, 0.68)], top: 2.3 }
   }
-  if (shape === 'twin') {
-    return {
-      puffs: [...cloud(rnd, -0.32, 0.65, 0.68), ...cloud(rnd, 0.42, 1.0, 0.55)],
-      top: 1.5,
-    }
-  }
-  return { puffs: cloud(rnd, 0, 0.8, 0.9), top: 1.5 }
+  return { puffs: cloud(rnd, 0, 0.5, 0.72), top: 1.1 }
 }
 
 function Tree({ shape, color, x, z, s, seed }: { shape: TreeShape; color: TreeColor; x: number; z: number; s: number; seed: number }) {
@@ -102,7 +91,7 @@ function Tree({ shape, color, x, z, s, seed }: { shape: TreeShape; color: TreeCo
   const { puffs, top } = useMemo(() => buildCanopy(shape, seed), [shape, seed])
   const y = groundHeight(x, z)
   const rotY = useMemo(() => (x * 7.31 + z * 3.17) % (Math.PI * 2), [x, z])
-  const trunkH = shape === 'tall' ? 0.7 : 1.0
+  const trunkH = shape === 'tall' ? 1.45 : 0.32
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
@@ -142,9 +131,12 @@ function Tree({ shape, color, x, z, s, seed }: { shape: TreeShape; color: TreeCo
   return (
     <group ref={root} position={[x, y - 0.05, z]} rotation={[0, rotY, 0]} scale={s} onClick={onClick} {...handlers}>
       {/* 細細的樹幹，底部微微外擴 */}
-      <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[0, trunkH / 2, 0]} scale={[0.13, trunkH, 0.13]} />
-      {shape === 'twin' && (
-        <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[0.22, trunkH + 0.12, 0]} rotation={[0, 0, -0.6]} scale={[0.06, 0.5, 0.06]} />
+      <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[0, trunkH / 2, 0]} scale={shape === 'tall' ? [0.19, trunkH, 0.19] : [0.13, trunkH, 0.13]} />
+      {shape === 'tall' && (
+        <>
+          <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[0.2, trunkH * 0.72, 0]} rotation={[0, 0, -0.75]} scale={[0.07, 0.5, 0.07]} />
+          <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[-0.17, trunkH * 0.8, 0.05]} rotation={[0.2, 0, 0.7]} scale={[0.06, 0.42, 0.06]} />
+        </>
       )}
       <group ref={canopy} position={[0, trunkH * 0.85, 0]}>
         {puffs.map((pf, i) => (
