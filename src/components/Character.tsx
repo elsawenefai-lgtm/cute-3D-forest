@@ -7,6 +7,8 @@ import { isTap, useHover } from '../lib/interaction'
 import type { HairStyle, Look } from '../lib/look'
 import { emitParticles } from './Particles'
 import { drinkById } from '../lib/cafeLayout'
+import { fishFx, rodById, type RodId } from '../lib/fishing'
+import { FishModel } from './FishModel'
 import type { DrinkId } from '../lib/store'
 
 /* 小人物的尺寸（腳底在 y = 0，總高約 1.5） */
@@ -96,6 +98,32 @@ function BreadBag() {
       {/* 從袋口露出來的麵包 */}
       <mesh geometry={ball} material={bagBreadMat} position={[0.035, 0.03, 0]} rotation={[0, 0, -0.5]} scale={[0.035, 0.07, 0.035]} />
       <mesh geometry={ball} material={bagStickerMat} position={[0, -0.09, 0.056]} scale={[0.035, 0.035, 0.005]} />
+    </group>
+  )
+}
+
+/* 釣竿：握把、捲線器、細長竿身（星星釣竿的竿尖有顆星星） */
+const ROD_LEN = 1.7
+const rodHandleMat = new THREE.MeshStandardMaterial({ color: '#8d6a55', roughness: 0.7 })
+const rodReelMat = new THREE.MeshStandardMaterial({ color: '#d9dee6', roughness: 0.35, metalness: 0.3 })
+const rodStarGeo = new THREE.OctahedronGeometry(1, 0)
+const rodStarMat = new THREE.MeshStandardMaterial({ color: '#ffe066', emissive: new THREE.Color('#ffd23d'), emissiveIntensity: 0.4, roughness: 0.4 })
+
+function FishingRod({ id }: { id: RodId }) {
+  const color = rodById(id).color
+  return (
+    <group>
+      <mesh material={rodHandleMat} position={[0, 0.08, 0]}>
+        <cylinderGeometry args={[0.028, 0.032, 0.34, 10]} />
+      </mesh>
+      <mesh material={rodReelMat} position={[0, 0.16, 0.06]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.045, 0.045, 0.04, 14]} />
+      </mesh>
+      <mesh position={[0, 0.25 + (ROD_LEN - 0.25) / 2, 0]}>
+        <cylinderGeometry args={[0.007, 0.018, ROD_LEN - 0.25, 8]} />
+        <meshStandardMaterial color={color} roughness={0.5} />
+      </mesh>
+      {id === 'star' && <mesh material={rodStarMat} position={[0, ROD_LEN + 0.02, 0]} scale={0.05} geometry={rodStarGeo} />}
     </group>
   )
 }
@@ -227,6 +255,14 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
   const activity = useApp((s) => s.activity)
   const holding = useApp((s) => s.holding)
   const bag = useApp((s) => s.bag)
+  const rod = useApp((s) => s.rod)
+  const fishPhase = useApp((s) => s.fishPhase)
+  const lastCatch = useApp((s) => s.lastCatch)
+  const fishingOn = !!rod && fishPhase !== 'off'
+  const rodG = useRef<THREE.Group>(null)
+  const rodTip = useRef<THREE.Group>(null)
+  const handA = useRef<THREE.Group>(null)
+  const fishG = useRef<THREE.Group>(null)
   const cup = useRef<THREE.Group>(null)
   const { hovered, handlers } = useHover()
 
@@ -395,6 +431,50 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
     }
     // 提著麵包紙袋時，左手稍微往外張開
     if (bag > 0 && player.pose === 'stand') aAz = Math.max(aAz, 0.22)
+    // ---- 釣魚的姿勢 ----
+    let rodTilt = 0.7
+    if (fishingOn && player.pose === 'stand' && !walking) {
+      const fx = fishFx
+      const k = fx.dur > 0 ? Math.min(1, fx.t / fx.dur) : 0
+      // 兩手握著釣竿
+      aBx = -0.95
+      aBz = 0.1
+      aAx = -0.75
+      aAz = -0.38
+      switch (fx.phase) {
+        case 'casting':
+          // 先往後舉，再用力往前甩
+          rodTilt = k < 0.35 ? 0.7 - 1.5 * (k / 0.35) : -0.8 + 2.0 * ((k - 0.35) / 0.65)
+          aBx = k < 0.35 ? -0.95 - 0.9 * (k / 0.35) : -1.85 + 1.0 * ((k - 0.35) / 0.65)
+          break
+        case 'waiting':
+          rodTilt = 0.8 + Math.sin(t * 1.3) * 0.02
+          break
+        case 'nibble':
+          rodTilt = 0.85 + Math.sin(t * 30) * 0.03
+          headX = 0.06
+          break
+        case 'bite':
+          rodTilt = 1.05 + Math.sin(t * 40) * 0.06
+          headX = 0.1
+          break
+        case 'reeling':
+          rodTilt = 1.0 - 1.4 * k
+          aBx = -0.95 - 0.9 * k
+          break
+        case 'caught':
+          // 一手把釣竿舉高、一手抱著魚，開心地彈跳
+          rodTilt = 0.1
+          aBx = -2.1
+          aBz = 0.35
+          aAx = -1.2
+          aAz = -0.5
+          bob = Math.abs(Math.sin(t * 6)) * 0.04
+          headX = -0.1
+          headY = Math.sin(t * 2.4) * 0.28
+          break
+      }
+    }
     if (player.cheer < 1 && player.pose === 'stand') {
       aAz = 2.6 + Math.sin(t * 20) * 0.2
       aBz = -2.6 - Math.sin(t * 20) * 0.2
@@ -410,6 +490,14 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
     head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, headY, 6, dt)
     head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headX, 6, dt)
     bodyG.current.position.y = bob
+    // 釣竿的角度、竿尖與手的位置（給浮標和魚線用）
+    if (rodG.current) rodG.current.rotation.x = rodTilt - armB.current.rotation.x
+    if (rodTip.current) rodTip.current.getWorldPosition(fishFx.tip)
+    if (handA.current) handA.current.getWorldPosition(fishFx.hand)
+    if (fishG.current) {
+      fishG.current.rotation.x = -armA.current.rotation.x
+      fishG.current.rotation.z = Math.sin(t * 9) * 0.15
+    }
     // 杯子保持直立，啜飲時才微微傾斜
     if (cup.current) {
       const tilt = act === 'drink' ? Math.max(0, -armB.current.rotation.x - 1.9) * 0.9 : 0
@@ -489,6 +577,14 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
           {/* 手臂 */}
           <group ref={armA} position={[0.22, SHOULDER_Y, 0]}>
             <Arm look={look} m={mats} />
+            <group ref={handA} position={[0, -0.47, 0.06]} />
+            {fishingOn && fishPhase === 'caught' && lastCatch && (
+              <group ref={fishG} position={[-0.05, -0.5, 0.12]}>
+                <group rotation={[0, Math.PI, 0]} scale={lastCatch.id === 'oarfish' ? 0.75 : 1}>
+                  <FishModel id={lastCatch.id} />
+                </group>
+              </group>
+            )}
             {bag > 0 && (
               <group position={[0.02, -0.47, 0.02]}>
                 <BreadBag />
@@ -498,7 +594,13 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
           <group ref={armB} position={[-0.22, SHOULDER_Y, 0]}>
             <Arm look={look} m={mats} />
             {activity === 'eat' && <mesh geometry={cookieGeo} material={cookieMat} position={[0.02, -0.44, 0.05]} rotation={[0, 0, Math.PI / 2]} />}
-            {holding && (
+            {fishingOn && (
+              <group ref={rodG} position={[0, -0.45, 0.05]}>
+                <FishingRod id={rod!} />
+                <group ref={rodTip} position={[0, ROD_LEN + 0.03, 0]} />
+              </group>
+            )}
+            {holding && !fishingOn && (
               <group position={[0, -0.47, 0.06]}>
                 <group ref={cup}>
                   <Cup drink={holding} />

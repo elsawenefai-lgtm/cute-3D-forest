@@ -29,9 +29,13 @@ export function setActivity(a: Activity) {
   if (appStore.get().activity !== a) appStore.set({ activity: a })
 }
 
+/** 下新的走路指令時會呼叫（例如：正在釣魚就先收竿） */
+export const walkHooks = { onWalk: null as null | (() => void) }
+
 /** 沿著路徑走過去，抵達後執行 onArrive */
 export function walkTo(points: THREE.Vector3[], onArrive?: () => void, finalFacing: number | null = null) {
   player.token++
+  walkHooks.onWalk?.()
   player.pose = 'stand'
   player.path = points.map((p) => p.clone())
   player.onArrive = onArrive ?? null

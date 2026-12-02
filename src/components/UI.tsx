@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Coffee, Croissant, DoorOpen, House, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
+import { Coffee, Croissant, DoorOpen, Fish, House, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
 import type { TimeMode } from '../lib/state'
 import { useApp } from '../lib/store'
 import { player, setActivity, standUp } from '../lib/player'
 import { GenderToggle } from './WardrobePanel'
-import { enterBakery, enterCabin, enterCafe } from './Outdoor'
+import { enterBakery, enterCabin, enterCafe, goFishing } from './Outdoor'
 import { exitBakery } from './BakeryRoom'
 import { exitCafe } from './CafeRoom'
 import { exitRoom, wakeUp } from './Room'
@@ -43,19 +43,20 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
   const fading = useApp((s) => s.fading)
   const gender = useApp((s) => s.gender)
   const panelOpen = useApp((s) => s.panel !== 'none')
+  const fishing = useApp((s) => s.fishPhase !== 'off')
   const [charOpen, setCharOpen] = useState(false)
   const indoor = scene === 'indoor'
   const cafe = scene === 'cafe'
   const bakery = scene === 'bakery'
   const inside = indoor || cafe || bakery
-  const title = bakery ? { icon: '🥐', text: '麵包店' } : cafe ? { icon: '☕', text: '貓咪咖啡店' } : indoor ? { icon: '🏠', text: '溫馨小木屋' } : { icon: '🌸', text: '泡泡雲島' }
+  const title = bakery ? { icon: '🥐', text: '麵包店' } : cafe ? { icon: '☕', text: '貓咪咖啡店' } : indoor ? { icon: '🏠', text: '溫馨小木屋' } : { icon: '🌳', text: '森語島' }
   const hint = bakery
     ? { main: '點麵包櫃挑麵包，選好就按「結帳」！', sub: '點右邊的門就能回到小島' }
     : cafe
     ? { main: '點櫃台跟店長貓買飲料，再點桌椅坐下來喝！', sub: '點右邊的門就能回到小島' }
     : indoor
       ? { main: '點衣櫃換裝、小床睡覺、茶几吃點心，點門就能出去！', sub: '書櫃可以看書 · 電腦桌可以打電腦' }
-      : { main: '點草地讓小人物走路，點小木屋、咖啡店或麵包店就能進門！', sub: '也試試點小樹、小動物、信箱、小水池和貓掌立牌' }
+      : { main: '點草地讓小人物走路，點小木屋、咖啡店或麵包店就能進門！', sub: '走到海邊的木棧道上就可以釣魚 🎣' }
   const chip = activity in ACTIVITY_CHIPS ? ACTIVITY_CHIPS[activity as keyof typeof ACTIVITY_CHIPS] : null
 
   return (
@@ -64,7 +65,7 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
         <span className="title__icon">{title.icon}</span>
         <div>
           <h1>{title.text}</h1>
-          <p>Bubbly Cloud Island</p>
+          <p>SYLVORA</p>
         </div>
       </header>
 
@@ -127,6 +128,10 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
               <Croissant size={16} strokeWidth={2.4} />
               <span>麵包店</span>
             </button>
+            <button className={`toggle-btn door-btn ${fishing ? 'is-active' : ''}`} disabled={fading} onClick={() => goFishing()}>
+              <Fish size={16} strokeWidth={2.4} />
+              <span>釣魚</span>
+            </button>
           </div>
         )}
       </nav>
@@ -144,7 +149,7 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
 
       {toast && <div className="toast glass">{toast}</div>}
 
-      {!panelOpen && (
+      {!panelOpen && !fishing && (
         <div className="hint glass">
           <Sparkles size={16} className="hint__sparkle" />
           <span>{hint.main}</span>

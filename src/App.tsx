@@ -11,12 +11,13 @@ import { CafeRoom } from './components/CafeRoom'
 import { CafeMenu } from './components/CafeMenu'
 import { BakeryRoom } from './components/BakeryRoom'
 import { BakeryShop } from './components/BakeryShop'
+import { FishingUI } from './components/FishingUI'
 import { Particles } from './components/Particles'
 import { UI } from './components/UI'
 import { WardrobePanel } from './components/WardrobePanel'
 
 const CAMERA: Record<SceneId, { pos: [number, number, number]; target: [number, number, number]; min: number; max: number; minPolar: number; maxPolar: number }> = {
-  outdoor: { pos: [22.5, 14.8, 22.5], target: [0, 0.6, 0], min: 10, max: 46, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.56 },
+  outdoor: { pos: [27, 17.5, 27], target: [1.5, 0, 1.5], min: 8, max: 75, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.56 },
   indoor: { pos: [-2.4, 6.4, 9.4], target: [0, 0.9, -0.3], min: 5, max: 14, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.46 },
   cafe: { pos: [-2.4, 6.4, 9.4], target: [0, 0.9, -0.3], min: 5, max: 14, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.46 },
   bakery: { pos: [-2.4, 6.4, 9.4], target: [0, 0.9, -0.3], min: 5, max: 14, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.46 },
@@ -50,7 +51,7 @@ export default function App() {
 
   return (
     <div className={`app app--${mode}`}>
-      <Canvas shadows flat dpr={[1, 2]} camera={{ position: cam.pos, fov: 40, near: 0.1, far: 300 }} gl={{ antialias: true }}>
+      <Canvas shadows flat dpr={[1, 2]} camera={{ position: cam.pos, fov: 40, near: 0.1, far: 2000 }} gl={{ antialias: true }}>
         <SceneClock />
         {scene === 'outdoor' ? <Outdoor /> : scene === 'cafe' ? <CafeRoom /> : scene === 'bakery' ? <BakeryRoom /> : <Room />}
         <Particles />
@@ -72,6 +73,7 @@ export default function App() {
       <WardrobePanel />
       <CafeMenu />
       <BakeryShop />
+      <FishingUI />
       <div className={`fade ${fading ? 'is-on' : ''}`} aria-hidden={!fading}>
         <span>{scene === 'outdoor' ? '🚪 打開門…' : scene === 'cafe' ? '🔔 叮鈴～謝謝光臨' : scene === 'bakery' ? '🥐 謝謝光臨，歡迎再來～' : '🌿 出門囉…'}</span>
       </div>

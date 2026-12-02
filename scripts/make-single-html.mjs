@@ -8,7 +8,7 @@ const js = fs.readFileSync(path.join(dist, 'assets', assets.find((f) => f.endsWi
 const css = fs.readFileSync(path.join(dist, 'assets', assets.find((f) => f.endsWith('.css'))), 'utf8')
 const safeJs = js.replace(/<\/script/gi, '<\/script')
 
-const html = `<title>泡泡雲島 Bubbly Cloud Island</title>
+const html = `<title>森語島 SYLVORA</title>
 <style>${css}</style>
 <div id="root"></div>
 <script type="module">${safeJs}</script>

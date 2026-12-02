@@ -1,7 +1,8 @@
 import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ISLAND_RADIUS, flatMat, groundHeight } from '../lib/terrain'
+import { flatMat, groundHeight } from '../lib/terrain'
+import { insideIsland, occupied, plateauFactor } from '../lib/islandLayout'
 import { isTap, useHover } from '../lib/interaction'
 import { emitParticles } from './Particles'
 
@@ -319,7 +320,7 @@ export function BearFigure() {
 
 const MODELS = { bunny: Bunny, fox: Fox, sheep: Sheep, squirrel: Squirrel, bear: Bear, cat: Cat }
 
-type Mode = 'idle' | 'hop' | 'look' | 'happy'
+type Mode = 'idle' | 'hop' | 'walk' | 'look' | 'happy'
 
 function angleDamp(a: number, b: number, lambda: number, dt: number) {
   let d = b - a
@@ -348,7 +349,11 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
     hoverScale: 1,
   })
   const hopHeight = { bunny: 0.36, fox: 0.28, sheep: 0.2, squirrel: 0.34, bear: 0.16, cat: 0.26 }[kind]
-  const hopTime = kind === 'sheep' || kind === 'bear' ? 0.62 : 0.5
+  const hopTime = 0.5
+  /** 只有兔子用跳的，其他小動物都是走路 */
+  const hopper = kind === 'bunny'
+  const walkSpeed = { bunny: 0, fox: 0.55, sheep: 0.32, squirrel: 0.6, bear: 0.3, cat: 0.48 }[kind]
+  const stepFreq = { bunny: 0, fox: 11, sheep: 8, squirrel: 13, bear: 7, cat: 10 }[kind]
 
   const pickTarget = useMemo(
     () => (s: typeof st.current) => {
@@ -357,7 +362,7 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
         const r = 0.35 + Math.random() * 0.9
         const x = home[0] + Math.cos(a) * r
         const z = home[1] + Math.sin(a) * r
-        if (Math.hypot(x, z) < ISLAND_RADIUS - 0.9) {
+        if (insideIsland(x, z, 1.2) && plateauFactor(x, z) < 0.02 && !occupied(x, z)) {
           s.to.set(x, z)
           return
         }
@@ -377,6 +382,7 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
     let spin = 0
     let headYaw = 0
     let headPitch = 0
+    let tilt = 0
 
     switch (s.mode) {
       case 'idle': {
@@ -384,8 +390,8 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
         headPitch = Math.sin(time * 1.3 + seed) * 0.06
         if (s.timer <= 0) {
           if (Math.random() < 0.6) {
-            s.mode = 'hop'
-            s.hops = 1 + Math.floor(Math.random() * 3)
+            s.mode = hopper ? 'hop' : 'walk'
+            s.hops = 1 + Math.floor(Math.random() * (hopper ? 3 : 2))
             s.t = 0
             s.from.copy(s.pos)
             pickTarget(s)
@@ -410,6 +416,31 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
           yOff = Math.sin(h * Math.PI) * hopHeight
           squash = Math.sin(h * Math.PI) * 0.12
         }
+        if (k >= 1) {
+          s.hops -= 1
+          if (s.hops > 0) {
+            s.t = 0
+            s.from.copy(s.pos)
+            pickTarget(s)
+            s.targetFacing = Math.atan2(s.to.x - s.from.x, s.to.y - s.from.y)
+          } else {
+            s.mode = 'idle'
+            s.timer = 1.2 + Math.random() * 2.6
+          }
+        }
+        break
+      }
+      case 'walk': {
+        // 一步一步走過去，身體左右搖擺
+        const dist = Math.max(0.05, s.from.distanceTo(s.to))
+        s.t += (dt * walkSpeed) / dist
+        const k = Math.min(1, s.t)
+        s.pos.lerpVectors(s.from, s.to, k)
+        const ph = time * stepFreq + seed
+        yOff = Math.abs(Math.sin(ph)) * 0.03
+        tilt = Math.sin(ph) * 0.09
+        squash = Math.abs(Math.sin(ph)) * 0.03
+        headPitch = Math.sin(ph * 2) * 0.03
         if (k >= 1) {
           s.hops -= 1
           if (s.hops > 0) {
@@ -463,6 +494,7 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
     root.current.rotation.y = s.facing + spin
     root.current.scale.setScalar(s.hoverScale * size)
     body.current.scale.set(1 - squash * 0.5, 1 + squash, 1 - squash * 0.5)
+    body.current.rotation.z = THREE.MathUtils.damp(body.current.rotation.z, tilt, 12, dt)
     if (head.current) {
       head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, headYaw, 8, dt)
       head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headPitch, 8, dt)

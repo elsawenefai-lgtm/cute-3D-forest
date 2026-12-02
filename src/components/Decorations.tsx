@@ -1,12 +1,12 @@
 import { useMemo, useRef } from 'react'
 import { type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ISLAND_RADIUS, flatMat, groundHeight, jitter, seeded } from '../lib/terrain'
+import { flatMat, groundHeight, jitter, seeded } from '../lib/terrain'
 import { isTap, useHover, useJelly } from '../lib/interaction'
 import { emitParticles } from './Particles'
 import { CABIN } from '../lib/cabinLayout'
 import { POND } from './CabinYard'
-import { occupied } from '../lib/islandLayout'
+import { islandR, occupied } from '../lib/islandLayout'
 
 type V2 = [number, number]
 
@@ -160,6 +160,7 @@ function MushroomCluster({ x, z, items }: { x: number; z: number; items: [number
 const FLOWER_PATCHES: V2[] = [
   [-3.15, 0.0], [1.9, 0.9], [0.2, 1.9], [3.4, -0.4], [-0.4, -3.0], [3.0, -2.0],
   [-3.0, -2.8], [-4.6, 1.8], [0.0, 3.7], [3.6, 3.6], [-2.4, 4.0], [5.0, 0.6], [1.6, -4.0],
+  [7.6, 3.2], [4.6, 7.6], [-1.4, 8.8], [-8.4, 2.2], [8.8, -4.6], [0.2, -8.6], [-6.8, -6.0], [-1.0, 6.4], [9.4, 1.6],
 ]
 const PETALS = ['#ffb3cc', '#ffd1e0', '#ffffff', '#d4c2ff', '#fff0b3', '#c9e1f7']
 const flowerHeadGeo = new THREE.IcosahedronGeometry(1, 2)
@@ -211,9 +212,9 @@ function GrassTufts() {
   const tufts = useMemo(() => {
     const rnd = seeded(99)
     const list: { x: number; z: number; r: number }[] = []
-    while (list.length < 48) {
+    while (list.length < 70) {
       const a = rnd() * Math.PI * 2
-      const r = Math.sqrt(rnd()) * (ISLAND_RADIUS - 0.5)
+      const r = Math.sqrt(rnd()) * (islandR(a) - 0.6)
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
       if (Math.hypot(x - CABIN.x, z - CABIN.z) < 2.05) continue

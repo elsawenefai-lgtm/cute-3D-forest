@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_LOOKS, type Gender, type Look } from './look'
+import type { Catch, FishId, FishPhase, RodId } from './fishing'
 
 export type SceneId = 'outdoor' | 'indoor' | 'cafe' | 'bakery'
 export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress' | 'drink'
@@ -15,11 +16,17 @@ export interface AppState {
   fading: boolean
   gender: Gender
   looks: Record<Gender, Look>
-  panel: 'none' | 'wardrobe' | 'cafeMenu' | 'bakeryShop'
+  panel: 'none' | 'wardrobe' | 'cafeMenu' | 'bakeryShop' | 'fishingGear'
   /** 手上拿著的飲料 */
   holding: DrinkId | null
   /** 提著的麵包紙袋裡有幾個麵包（0 = 沒有提袋子） */
   bag: number
+  /** 釣魚：目前階段、使用的釣竿、剛釣到的魚、釣魚圖鑑、提示文字 */
+  fishPhase: FishPhase
+  rod: RodId | null
+  lastCatch: Catch | null
+  fishLog: Partial<Record<FishId, number>>
+  fishHint: string | null
   activity: Activity
   toast: string | null
 }
@@ -52,6 +59,11 @@ let state: AppState = {
   panel: 'none',
   holding: null,
   bag: 0,
+  fishPhase: 'off',
+  rod: null,
+  lastCatch: null,
+  fishLog: {},
+  fishHint: null,
   toast: null,
   ...load(),
 }

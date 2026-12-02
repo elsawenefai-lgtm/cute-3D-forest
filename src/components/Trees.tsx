@@ -11,10 +11,10 @@ export type TreeColor = 'pink' | 'lavender' | 'mint' | 'peach' | 'sky' | 'butter
 
 export const TREES: { shape: TreeShape; color: TreeColor; x: number; z: number; s: number }[] = [
   // 高樹：放在小島後方與兩側，不擋住前面的景色
-  { shape: 'tall', color: 'mint', x: -5.7, z: -3.0, s: 1.0 },
+  { shape: 'tall', color: 'mint', x: -5.2, z: -7.9, s: 1.0 },
   { shape: 'tall', color: 'pink', x: -0.5, z: -6.6, s: 1.0 },
   { shape: 'tall', color: 'sky', x: 6.3, z: -1.6, s: 0.95 },
-  { shape: 'tall', color: 'peach', x: -3.1, z: -5.2, s: 0.95 },
+  { shape: 'tall', color: 'peach', x: -7.6, z: -4.6, s: 0.95 },
   { shape: 'tall', color: 'lavender', x: 1.3, z: -6.5, s: 0.9 },
   // 矮樹
   { shape: 'short', color: 'butter', x: -4.2, z: -1.1, s: 0.85 },
@@ -25,10 +25,17 @@ export const TREES: { shape: TreeShape; color: TreeColor; x: number; z: number; 
   { shape: 'short', color: 'sky', x: -6.4, z: -0.9, s: 0.8 },
   { shape: 'short', color: 'butter', x: 1.7, z: -3.9, s: 0.75 },
   // 小島變大後外圈補上的樹
-  { shape: 'tall', color: 'butter', x: -7.9, z: -2.8, s: 0.95 },
+  { shape: 'tall', color: 'butter', x: -9.0, z: -1.6, s: 0.95 },
   { shape: 'short', color: 'pink', x: 1.2, z: -8.3, s: 0.8 },
   { shape: 'short', color: 'mint', x: -7.4, z: 4.8, s: 0.8 },
   { shape: 'short', color: 'peach', x: 8.0, z: -3.2, s: 0.78 },
+  { shape: 'short', color: 'lavender', x: 6.6, z: 6.2, s: 0.8 },
+  { shape: 'short', color: 'butter', x: 2.6, z: 9.0, s: 0.78 },
+  { shape: 'short', color: 'sky', x: -3.0, z: 7.4, s: 0.8 },
+  { shape: 'short', color: 'pink', x: -5.6, z: 7.0, s: 0.75 },
+  { shape: 'tall', color: 'mint', x: 6.4, z: -7.2, s: 0.95 },
+  { shape: 'tall', color: 'peach', x: 10.3, z: -0.8, s: 0.9 },
+  { shape: 'short', color: 'butter', x: -10.3, z: -5.0, s: 0.8 },
 ]
 
 /** 每種顏色三個層次：主色 / 亮部 / 暗部 */
