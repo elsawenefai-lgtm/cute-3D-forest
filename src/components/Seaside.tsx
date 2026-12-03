@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { flatMat, groundHeight, seeded } from '../lib/terrain'
 import { isTap, useHover } from '../lib/interaction'
 import { showToast } from '../lib/store'
-import { BEACH, PIER, SEA_Y, SHORE_DIR, STAIRS, sandHeight, shorePoint } from '../lib/islandLayout'
+import { BEACH, LOUNGER, PIER, SEA_Y, SHORE_DIR, STAIRS, sandHeight, shorePoint } from '../lib/islandLayout'
 import { emitParticles } from './Particles'
 import { Lantern, WOOD, WOOD_DARK, WOOD_LIGHT } from './Landmarks'
 
@@ -58,14 +58,6 @@ function Umbrella() {
         ))}
         <mesh geometry={ball} material={flatMat('#ff9ec0', 0.6)} position={[0, 0.17, 0]} scale={0.04} />
       </group>
-      <mesh material={flatMat('#9fd8f5', 0.9)} position={[0.55, 0.012, 0.15]} rotation={[0, 0.3, 0]}>
-        <boxGeometry args={[0.55, 0.02, 0.95]} />
-      </mesh>
-      {[-0.3, -0.1, 0.1, 0.3].map((z) => (
-        <mesh key={z} material={flatMat('#ffffff', 0.9)} position={[0.55 + z * 0.3, 0.024, 0.15 + z]} rotation={[0, 0.3, 0]}>
-          <boxGeometry args={[0.55, 0.006, 0.06]} />
-        </mesh>
-      ))}
     </group>
   )
 }
@@ -100,9 +92,9 @@ export function Beach({ onSandClick }: { onSandClick?: (x: number, z: number) =>
       return { x, z, y: sandHeight(x, z), r: rnd() * Math.PI * 2 }
     }
     return {
-      umbrella: at(-0.3, 1.9),
-      stars: [at(0.7, -1.6), at(0.9, 1.0)],
-      shells: [at(0.25, -2.4), at(-0.45, -2.0), at(1.05, 2.1), at(0.4, 0.75)],
+      umbrella: at(LOUNGER.u - BEACH.u - 0.2, LOUNGER.v + 0.85),
+      stars: [at(0.9, -1.8), at(1.6, 0.8)],
+      shells: [at(0.3, -3.4), at(-0.5, -2.4), at(1.3, 1.6), at(0.5, 0.9)],
     }
   }, [])
   const { handlers } = useHover()
@@ -146,13 +138,19 @@ export function Beach({ onSandClick }: { onSandClick?: (x: number, z: number) =>
 
 /* ---------------- 木階梯：從小島走下沙灘 ---------------- */
 
+/** 木階梯每一階踏板的頂端高度（小人物也站在這個高度） */
+export function beachStairHeight(u: number) {
+  const { u0, u1, steps } = STAIRS
+  if (u <= u0) return STAIR_Y0
+  if (u >= u1) return STAIR_Y1
+  const i = Math.min(steps - 1, Math.floor(((u - u0) / (u1 - u0)) * steps))
+  return STAIR_Y0 - ((i + 1) * (STAIR_Y0 - STAIR_Y1)) / (steps + 1)
+}
+
 export function Stairs({ onStairClick }: { onStairClick?: (x: number, z: number) => void }) {
   const root = useRef<THREE.Group>(null!)
   const { u0, u1, half, steps } = STAIRS
   const du = (u1 - u0) / steps
-  const dy = (STAIR_Y0 - STAIR_Y1) / steps
-  const len = Math.hypot(u1 - u0, STAIR_Y0 - STAIR_Y1)
-  const slope = Math.atan2(STAIR_Y0 - STAIR_Y1, u1 - u0)
   const { handlers } = useHover()
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
@@ -160,55 +158,128 @@ export function Stairs({ onStairClick }: { onStairClick?: (x: number, z: number)
     const p = root.current.worldToLocal(e.point.clone())
     onStairClick?.(p.x, p.z)
   }
-  const mid = (STAIR_Y0 + STAIR_Y1) / 2
+  // 每一階都是實心的木箱，一階接一階往下，不會有縫
+  const treads = useMemo(
+    () =>
+      Array.from({ length: steps }, (_, i) => {
+        const top = beachStairHeight(u0 + (i + 0.5) * du)
+        const bottom = SEA_Y - 0.25
+        return { u: u0 + (i + 0.5) * du, top, h: top - bottom, i }
+      }),
+    [u0, du, steps],
+  )
+  const railTop = (u: number) => beachStairHeight(u) + 0.6
   return (
     <group ref={root}>
       <group rotation={[0, SHORE_ROT, 0]}>
-        {/* 最上面的平台 */}
-        <mesh material={flatMat(WOOD_LIGHT)} position={[u0 - 0.2, STAIR_Y0 - 0.03, 0]} onClick={onClick} {...handlers}>
-          <boxGeometry args={[0.5, 0.07, half * 2]} />
+        {/* 最上面的平台（在草地上） */}
+        <mesh material={flatMat(WOOD_LIGHT)} position={[u0 - 0.3, STAIR_Y0 - 0.04, 0]} onClick={onClick} {...handlers}>
+          <boxGeometry args={[0.7, 0.1, half * 2]} />
         </mesh>
-        {/* 一階一階的踏板 */}
         <group onClick={onClick} {...handlers}>
-          {Array.from({ length: steps }, (_, i) => (
-            <mesh key={i} material={flatMat(i % 2 ? WOOD : WOOD_LIGHT)} position={[u0 + (i + 0.5) * du, STAIR_Y0 - (i + 1) * dy + 0.03, 0]}>
-              <boxGeometry args={[du + 0.02, 0.07, half * 2 - 0.04]} />
-            </mesh>
+          {treads.map((t) => (
+            <group key={t.i}>
+              {/* 踏板 */}
+              <mesh material={flatMat(t.i % 2 ? WOOD : WOOD_LIGHT)} position={[t.u, t.top - 0.04, 0]}>
+                <boxGeometry args={[du + 0.03, 0.08, half * 2]} />
+              </mesh>
+              {/* 踏板下面的立板，一路接到沙子裡 */}
+              <mesh material={flatMat(WOOD_DARK)} position={[t.u + du * 0.1, t.top - 0.08 - (t.h - 0.08) / 2, 0]}>
+                <boxGeometry args={[du * 0.8, t.h - 0.08, half * 2 - 0.1]} />
+              </mesh>
+            </group>
           ))}
         </group>
-        {/* 兩側斜樑、扶手 */}
+        {/* 兩側的木板牆、扶手 */}
         {[-1, 1].map((s) => (
           <group key={s}>
-            <mesh material={flatMat(WOOD_DARK)} position={[(u0 + u1) / 2, mid - 0.06, s * half]} rotation={[0, 0, -slope]}>
-              <boxGeometry args={[len + 0.1, 0.16, 0.07]} />
-            </mesh>
-            {[0, 0.5, 1].map((k) => (
-              <mesh key={k} material={flatMat(WOOD_DARK)} position={[u0 + k * (u1 - u0), STAIR_Y0 - k * (STAIR_Y0 - STAIR_Y1) + 0.25, s * half]}>
-                <boxGeometry args={[0.08, 0.55, 0.08]} />
+            {treads.map((t) => (
+              <mesh key={t.i} material={flatMat(WOOD)} position={[t.u, t.top + 0.04 - (t.h + 0.1) / 2, s * (half + 0.03)]}>
+                <boxGeometry args={[du + 0.03, t.h + 0.1, 0.06]} />
               </mesh>
             ))}
-            <mesh material={flatMat(WOOD_LIGHT)} position={[(u0 + u1) / 2, mid + 0.52, s * half]} rotation={[0, 0, -slope]}>
-              <boxGeometry args={[len + 0.12, 0.06, 0.08]} />
-            </mesh>
+            {[u0 - 0.15, u0 + (u1 - u0) / 2, u1 - 0.05].map((u) => (
+              <mesh key={u} material={flatMat(WOOD_DARK)} position={[u, railTop(u) - 0.28, s * (half + 0.03)]}>
+                <boxGeometry args={[0.08, 0.6, 0.08]} />
+              </mesh>
+            ))}
+            {treads.slice(0, -1).map((t, i) => {
+              const a = treads[i]
+              const b = treads[i + 1]
+              const len = Math.hypot(du, a.top - b.top)
+              return (
+                <mesh key={t.i} material={flatMat(WOOD_LIGHT)} position={[(a.u + b.u) / 2, (railTop(a.u) + railTop(b.u)) / 2, s * (half + 0.03)]} rotation={[0, 0, -Math.atan2(a.top - b.top, du)]}>
+                  <boxGeometry args={[len + 0.02, 0.06, 0.08]} />
+                </mesh>
+              )
+            })}
           </group>
         ))}
-        {/* 底下撐住的木柱 */}
-        {[u0 + (u1 - u0) * 0.45, u1 - 0.15].map((u, i) => {
-          const top = STAIR_Y0 - ((u - u0) / (u1 - u0)) * (STAIR_Y0 - STAIR_Y1)
-          const h = top - (SEA_Y - 0.2)
-          return [-1, 1].map((s) => (
-            <mesh key={`${i}${s}`} material={flatMat(WOOD_DARK)} position={[u, top - h / 2 - 0.08, s * (half - 0.05)]}>
-              <boxGeometry args={[0.1, h, 0.1]} />
-            </mesh>
-          ))
-        })}
         {/* 階梯頂端的小燈 */}
-        <group position={[u0 - 0.25, groundHeight(...shorePoint(u0 - 0.25, half + 0.25)) - 0.02, half + 0.25]}>
+        <group position={[u0 - 0.5, groundHeight(...shorePoint(u0 - 0.5, half + 0.3)) - 0.02, half + 0.3]}>
           <Lantern height={0.75} lightOn />
         </group>
       </group>
     </group>
   )
+}
+
+/* ---------------- 海灘躺椅（可以躺） ---------------- */
+
+export function Lounger({ onLie }: { onLie?: () => void }) {
+  const { hovered, handlers } = useHover()
+  const [x, z] = shorePoint(LOUNGER.u, LOUNGER.v)
+  const y = sandHeight(x, z)
+  const L = LOUNGER.len
+  const white = flatMat('#ffffff', 0.6)
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    if (!isTap(e)) return
+    onLie?.()
+  }
+  return (
+    <group position={[x, y, z]} rotation={[0, SHORE_ROT, 0]} onClick={onClick} {...handlers} scale={hovered ? 1.04 : 1}>
+      {/* 椅腳 */}
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sz) => (
+          <mesh key={`${sx}${sz}`} material={white} position={[sx * (L / 2 - 0.08), 0.1, sz * 0.24]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.22, 8]} />
+          </mesh>
+        )),
+      )}
+      {/* 椅面：粉白條紋墊子 */}
+      {Array.from({ length: 6 }, (_, i) => (
+        <mesh key={i} material={flatMat(i % 2 ? '#ffffff' : '#ffa3c0', 0.8)} position={[-L / 2 + 0.25 + (i + 0.5) * ((L - 0.25) / 6), 0.24, 0]}>
+          <boxGeometry args={[(L - 0.25) / 6 + 0.002, 0.06, 0.56]} />
+        </mesh>
+      ))}
+      {/* 微微立起的椅背 + 小枕頭 */}
+      <group position={[-L / 2 + 0.25, 0.24, 0]} rotation={[0, 0, 0.35]}>
+        <mesh material={flatMat('#ffa3c0', 0.8)} position={[-0.17, 0, 0]}>
+          <boxGeometry args={[0.36, 0.06, 0.56]} />
+        </mesh>
+        <mesh material={flatMat('#fff6d8', 0.8)} position={[-0.17, 0.06, 0]} scale={[0.13, 0.05, 0.22]}>
+          <sphereGeometry args={[1, 16, 10]} />
+        </mesh>
+      </group>
+      <mesh material={white} position={[0, 0.21, 0]}>
+        <boxGeometry args={[L - 0.1, 0.03, 0.6]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** 躺到躺椅上：站在旁邊、躺上去（頭朝小島、腳朝大海） */
+export function loungerPose() {
+  const [x, z] = shorePoint(LOUNGER.u, LOUNGER.v)
+  const y = sandHeight(x, z)
+  const [sx, sz] = shorePoint(LOUNGER.u, LOUNGER.v - 0.6)
+  const [ax, az] = shorePoint(LOUNGER.u + LOUNGER.len / 2 - 0.12, LOUNGER.v)
+  return {
+    stand: new THREE.Vector3(sx, 0, sz),
+    anchor: new THREE.Vector3(ax, y + 0.3, az),
+    facing: Math.atan2(SHORE_DIR.x, SHORE_DIR.z),
+  }
 }
 
 /* ---------------- 木棧道：從沙灘延伸到海上 ---------------- */

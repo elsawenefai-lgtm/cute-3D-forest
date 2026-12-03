@@ -2,7 +2,7 @@ import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { flatMat, groundHeight } from '../lib/terrain'
-import { insideIsland, occupied, plateauFactor } from '../lib/islandLayout'
+import { insideIsland, occupied, tierHeight } from '../lib/islandLayout'
 import { isTap, useHover } from '../lib/interaction'
 import { emitParticles } from './Particles'
 
@@ -311,6 +311,13 @@ export function CatFigure() {
   return <Cat head={head} tail={tail} />
 }
 
+/** 不會走動的綿羊（教堂的牧師） */
+export function SheepFigure() {
+  const head = useRef<THREE.Group>(null!)
+  const tail = useRef<THREE.Group>(null!)
+  return <Sheep head={head} tail={tail} />
+}
+
 /** 不會走動的小熊（麵包店的店長） */
 export function BearFigure() {
   const head = useRef<THREE.Group>(null!)
@@ -362,7 +369,7 @@ function Animal({ kind, home, seed, size }: { kind: AnimalKind; home: [number, n
         const r = 0.35 + Math.random() * 0.9
         const x = home[0] + Math.cos(a) * r
         const z = home[1] + Math.sin(a) * r
-        if (insideIsland(x, z, 1.2) && plateauFactor(x, z) < 0.02 && !occupied(x, z)) {
+        if (insideIsland(x, z, 1.2) && tierHeight(x, z) < 0.02 && !occupied(x, z)) {
           s.to.set(x, z)
           return
         }
@@ -532,7 +539,7 @@ export const ANIMALS: { kind: AnimalKind; home: [number, number]; size: number }
   { kind: 'fox', home: [-0.9, 3.2], size: 1.1 },
   { kind: 'sheep', home: [1.4, -2.2], size: 1.15 },
   { kind: 'squirrel', home: [3.5, -0.9], size: 0.9 },
-  { kind: 'bear', home: [2.8, 2.1], size: 1.2 },
+  { kind: 'bear', home: [4.2, 1.2], size: 1.2 },
   { kind: 'cat', home: [-2.6, 3.4], size: 1.0 },
 ]
 

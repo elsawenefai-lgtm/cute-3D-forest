@@ -9,6 +9,7 @@ import { emitParticles } from './Particles'
 import { doors } from '../lib/player'
 import { enterCabin } from './Outdoor'
 import { CABIN, D, cabinPoint } from '../lib/cabinLayout'
+import { HoverLabel } from './HoverLabel'
 
 export { CABIN, D, cabinPoint }
 
@@ -417,6 +418,7 @@ export function Cabin() {
   return (
     <group position={[CABIN.x, y, CABIN.z]} rotation={[0, CABIN.rot, 0]}>
       <group ref={ref} onClick={onClick} {...handlers}>
+        <HoverLabel show={hovered} icon="🏠" text="溫馨小木屋" y={4.1} />
         {/* 地基 */}
         <RoundedBox args={[WB + 0.24, BASE, DB + 0.24]} radius={0.07} smoothness={3} material={flatMat('#e8d6e8')} position={[0, BASE / 2, 0]} />
         {/* 上寬下窄的牆身 + 圓圓的牆角 */}

@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { DEFAULT_LOOKS, type Gender, type Look } from './look'
 import type { Catch, FishId, FishPhase, RodId } from './fishing'
 
-export type SceneId = 'outdoor' | 'indoor' | 'cafe' | 'bakery'
-export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress' | 'drink'
+export type SceneId = 'outdoor' | 'indoor' | 'cafe' | 'bakery' | 'church'
+export type Activity = 'idle' | 'walk' | 'sleep' | 'eat' | 'type' | 'read' | 'dress' | 'drink' | 'pray' | 'relax' | 'rest'
 /** 咖啡店的飲料 */
 export type DrinkId = 'latte' | 'cappuccino' | 'cocoa' | 'matcha'
 /** 麵包店的麵包 */
@@ -12,7 +12,7 @@ export type BreadId = 'melon' | 'hazelnut' | 'crumble' | 'matcha' | 'peanut' | '
 export interface AppState {
   scene: SceneId
   /** 這次進入場景的方式，決定小人物出現在哪裡 */
-  entry: 'start' | 'fromIndoor' | 'fromOutdoor' | 'fromCafe' | 'fromBakery'
+  entry: 'start' | 'fromIndoor' | 'fromOutdoor' | 'fromCafe' | 'fromBakery' | 'fromChurch'
   fading: boolean
   gender: Gender
   looks: Record<Gender, Look>
@@ -27,6 +27,8 @@ export interface AppState {
   lastCatch: Catch | null
   fishLog: Partial<Record<FishId, number>>
   fishHint: string | null
+  /** 滑鼠移到房子上時顯示的名稱 */
+  hoverTag: { text: string; icon: string } | null
   activity: Activity
   toast: string | null
 }
@@ -64,6 +66,7 @@ let state: AppState = {
   lastCatch: null,
   fishLog: {},
   fishHint: null,
+  hoverTag: null,
   toast: null,
   ...load(),
 }
@@ -112,7 +115,7 @@ export function goToScene(scene: SceneId) {
   if (state.fading || state.scene === scene) return
   appStore.set({ fading: true, panel: 'none' })
   window.setTimeout(() => {
-    const entry = scene !== 'outdoor' ? 'fromOutdoor' : state.scene === 'cafe' ? 'fromCafe' : state.scene === 'bakery' ? 'fromBakery' : 'fromIndoor'
+    const entry = scene !== 'outdoor' ? 'fromOutdoor' : state.scene === 'cafe' ? 'fromCafe' : state.scene === 'bakery' ? 'fromBakery' : state.scene === 'church' ? 'fromChurch' : 'fromIndoor'
     appStore.set({ scene, entry })
     window.setTimeout(() => appStore.set({ fading: false }), 150)
   }, 480)

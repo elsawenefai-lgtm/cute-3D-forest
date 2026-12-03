@@ -7,6 +7,7 @@ import { sceneState } from '../lib/state'
 import { showToast } from '../lib/store'
 import { WINDMILL } from '../lib/islandLayout'
 import { emitParticles } from './Particles'
+import { HoverLabel } from './HoverLabel'
 
 export const WOOD = '#d9a06a'
 export const WOOD_DARK = '#b97d4b'
@@ -140,6 +141,7 @@ export function Windmill() {
 
   return (
     <group ref={ref} position={[WINDMILL.x, y - 0.05, WINDMILL.z]} rotation={[0, WINDMILL.rot, 0]} onClick={onClick} {...handlers}>
+      <HoverLabel show={hovered} icon="🌬️" text="風車屋" y={4.9} />
       <group ref={jelly}>
         {/* 石頭底座 */}
         <mesh material={flatMat('#dccab4', 0.95)} position={[0, 0.08, 0]}>

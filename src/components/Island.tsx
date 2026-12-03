@@ -3,7 +3,7 @@ import { type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { groundHeight, hash } from '../lib/terrain'
 import { blockPointer } from '../lib/interaction'
-import { PLATEAU, islandR, plateauFactor } from '../lib/islandLayout'
+import { islandR, tierHeight } from '../lib/islandLayout'
 
 /** 小島的根節點（小島現在穩穩地坐在海上，不再漂浮） */
 export function IslandRoot({ children }: { children: ReactNode }) {
@@ -27,8 +27,8 @@ export function Shadowed({ children }: { children: ReactNode }) {
 const GRASS = ['#bfe6ac', '#b6e2a3', '#c7eab5', '#b0dd9d']
 const CLIFF = new THREE.Color('#dcc196')
 
-const NA = 260
-const NR = 72
+const NA = 320
+const NR = 96
 
 /** 不規則形狀的草地：以極座標網格鋪滿小島輪廓，上層高台的陡坡會變成土色 */
 function Ground({ onClick }: { onClick?: (e: ThreeEvent<MouseEvent>) => void }) {
@@ -69,7 +69,7 @@ function Ground({ onClick }: { onClick?: (e: ThreeEvent<MouseEvent>) => void }) 
       const y = pos[v * 3 + 1]
       const z = pos[v * 3 + 2]
       const h = hash(Math.round(x * 3), Math.round(z * 3), 3)
-      c.set(GRASS[Math.floor(h * GRASS.length)]).offsetHSL(0, 0, (y - PLATEAU.h * plateauFactor(x, z)) * 0.1)
+      c.set(GRASS[Math.floor(h * GRASS.length)]).offsetHSL(0, 0, (y - tierHeight(x, z)) * 0.1)
       const steep = THREE.MathUtils.smoothstep(1 - n.getY(v), 0.12, 0.35)
       c.lerp(CLIFF, steep)
       c.toArray(colors, v * 3)
@@ -97,12 +97,15 @@ function edgeLoft(profile: [number, number][], rough = 0, colorAt?: (y: number, 
   for (let i = 0; i < NA; i++) {
     const a = (i / NA) * Math.PI * 2
     const R = islandR(a)
+    // 台地剛好碰到小島邊緣時，岩壁頂端跟著抬高
+    const eh = tierHeight(Math.cos(a) * (R - 0.05), Math.sin(a) * (R - 0.05))
     for (let p = 0; p < P; p++) {
       const [dr, y] = profile[p]
       const bump = rough ? rough * (Math.sin(a * 23 + y * 3.1) * 0.5 + Math.sin(a * 57 + y * 7.3) * 0.3 + Math.sin(a * 9 - y * 2) * 0.4) : 0
       const r = R + dr + (p > 0 && p < P - 1 ? bump : bump * 0.4)
-      pos.push(Math.cos(a) * r, y, Math.sin(a) * r)
-      if (colorAt) colorAt(y, a).toArray(col, col.length)
+      const yy = y + eh * Math.max(0, 1 + y / 3.4)
+      pos.push(Math.cos(a) * r, yy, Math.sin(a) * r)
+      if (colorAt) colorAt(yy, a).toArray(col, col.length)
     }
   }
   for (let i = 0; i < NA; i++) {

@@ -12,6 +12,7 @@ import { canvasTexture, roundRect } from '../lib/textTexture'
 import { emitParticles } from './Particles'
 import { BreadModel, Bun } from './Breads'
 import { enterBakery } from './Outdoor'
+import { HoverLabel } from './HoverLabel'
 
 const BASE = 0.14
 const WALL_H = 1.32
@@ -322,6 +323,7 @@ export function Bakery() {
   return (
     <group position={[BAKERY.x, y, BAKERY.z]} rotation={[0, BAKERY.rot, 0]}>
       <group ref={ref} onClick={onClick} {...handlers}>
+        <HoverLabel show={hovered} icon="🥐" text="麵包店" y={3.1} />
         {/* 咖啡色底座 + 奶油黃牆 */}
         <RoundedBox args={[BAKERY_W + 0.24, BASE, BAKERY_D + 0.24]} radius={0.05} smoothness={2} material={flatMat(WOOD, 0.8)} position={[0, BASE / 2, 0]} />
         <RoundedBox args={[BAKERY_W, WALL_H, BAKERY_D]} radius={0.08} smoothness={3} material={wallMat} position={[0, BASE + WALL_H / 2, 0]} />

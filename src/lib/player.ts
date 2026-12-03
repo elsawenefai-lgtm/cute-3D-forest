@@ -86,6 +86,7 @@ export const doors = {
   indoor: { target: 0, value: 0 },
   cafe: { target: 0, value: 0 },
   bakery: { target: 0, value: 0 },
+  church: { target: 0, value: 0 },
 }
 
 /* ---------------- 簡易繞路 ---------------- */

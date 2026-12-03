@@ -4,38 +4,55 @@ import * as THREE from 'three'
 import { flatMat, groundHeight, seeded } from '../lib/terrain'
 import { isTap, useGlow, useHover, useJelly } from '../lib/interaction'
 import { emitParticles } from './Particles'
+import { pineVariants } from '../lib/pine'
 
-/** 棉花糖樹分成兩種：樹幹長、樹冠大的高樹，以及矮矮圓圓的小樹 */
-export type TreeShape = 'tall' | 'short'
-export type TreeColor = 'pink' | 'lavender' | 'mint' | 'peach' | 'sky' | 'butter'
+/** 樹的種類：樹幹長、樹冠大的高樹，矮矮圓圓的小樹，以及一層層的松樹 */
+export type TreeShape = 'tall' | 'short' | 'pine'
+export type TreeColor = 'pink' | 'lavender' | 'mint' | 'peach' | 'sky' | 'butter' | 'pine' | 'pineDeep'
 
-export const TREES: { shape: TreeShape; color: TreeColor; x: number; z: number; s: number }[] = [
-  // 高樹：放在小島後方與兩側，不擋住前面的景色
-  { shape: 'tall', color: 'mint', x: -5.2, z: -7.9, s: 1.0 },
-  { shape: 'tall', color: 'pink', x: -0.5, z: -6.6, s: 1.0 },
-  { shape: 'tall', color: 'sky', x: 6.3, z: -1.6, s: 0.95 },
-  { shape: 'tall', color: 'peach', x: -7.6, z: -4.6, s: 0.95 },
-  { shape: 'tall', color: 'lavender', x: 1.3, z: -6.5, s: 0.9 },
-  // 矮樹
-  { shape: 'short', color: 'butter', x: -4.2, z: -1.1, s: 0.85 },
-  { shape: 'short', color: 'pink', x: 6.2, z: 0.9, s: 0.8 },
+type TreeDef = { shape: TreeShape; color: TreeColor; x: number; z: number; s: number }
+const pine = (x: number, z: number, s = 1, deep = false): TreeDef => ({ shape: 'pine', color: deep ? 'pineDeep' : 'pine', x, z, s })
+
+export const TREES: TreeDef[] = [
+  // 第 3 層：棉花糖樹（咖啡店前面不放樹，改放在咖啡店後方）
+  { shape: 'short', color: 'butter', x: -4.0, z: 0.6, s: 0.85 },
   { shape: 'short', color: 'mint', x: 0.9, z: 5.7, s: 0.8 },
   { shape: 'short', color: 'peach', x: -0.9, z: 6.6, s: 0.72 },
   { shape: 'short', color: 'lavender', x: 4.0, z: 5.0, s: 0.78 },
-  { shape: 'short', color: 'sky', x: -6.4, z: -0.9, s: 0.8 },
   { shape: 'short', color: 'butter', x: 1.7, z: -3.9, s: 0.75 },
-  // 小島變大後外圈補上的樹
-  { shape: 'tall', color: 'butter', x: -9.0, z: -1.6, s: 0.95 },
-  { shape: 'short', color: 'pink', x: 1.2, z: -8.3, s: 0.8 },
-  { shape: 'short', color: 'mint', x: -7.4, z: 4.8, s: 0.8 },
-  { shape: 'short', color: 'peach', x: 8.0, z: -3.2, s: 0.78 },
   { shape: 'short', color: 'lavender', x: 6.6, z: 6.2, s: 0.8 },
   { shape: 'short', color: 'butter', x: 2.6, z: 9.0, s: 0.78 },
-  { shape: 'short', color: 'sky', x: -3.0, z: 7.4, s: 0.8 },
+  { shape: 'short', color: 'sky', x: -1.4, z: 9.2, s: 0.8 },
   { shape: 'short', color: 'pink', x: -5.6, z: 7.0, s: 0.75 },
+  // 咖啡店後方
+  { shape: 'tall', color: 'sky', x: 4.6, z: -7.6, s: 0.95 },
+  { shape: 'short', color: 'peach', x: 6.6, z: -6.6, s: 0.8 },
   { shape: 'tall', color: 'mint', x: 6.4, z: -7.2, s: 0.95 },
-  { shape: 'tall', color: 'peach', x: 10.3, z: -0.8, s: 0.9 },
-  { shape: 'short', color: 'butter', x: -10.3, z: -5.0, s: 0.8 },
+  // 第 2 層：右後方的粉彩樹
+  { shape: 'tall', color: 'lavender', x: 1.6, z: -8.0, s: 0.9 },
+  { shape: 'short', color: 'pink', x: 2.6, z: -7.5, s: 0.8 },
+  { shape: 'short', color: 'sky', x: -6.4, z: -0.9, s: 0.8 },
+  // 第 2 層：教堂後方的松樹森林
+  pine(-6.44, -8.05, 1.15, true),
+  pine(-7.31, -7.03, 1.0),
+  pine(-5.86, -6.79, 0.9, true),
+  pine(-8.04, -5.55, 1.1),
+  pine(-6.78, -5.12, 0.85, true),
+  pine(-4.95, -5.89, 0.8),
+  pine(-0.85, -9.51, 1.0, true),
+  pine(-8.09, -3.9, 0.95),
+  pine(-9.08, -2.64, 1.05, true),
+  pine(-3.0, -10.2, 0.95),
+  pine(-0.2, -8.6, 0.85),
+  // 第 1 層：風車旁的松樹
+  pine(-8.7, 1.6, 1.0),
+  // 第 3 層各處的松樹
+  pine(8.6, 1.8, 0.9),
+  pine(-1.0, 8.6, 0.85, true),
+  pine(5.4, 6.8, 0.95),
+  pine(-6.0, 6.8, 0.9, true),
+  pine(9.6, -2.8, 1.0, true),
+  pine(8.8, -5.0, 0.9),
 ]
 
 /** 每種顏色三個層次：主色 / 亮部 / 暗部 */
@@ -46,11 +63,18 @@ const PALETTES: Record<TreeColor, [string, string, string]> = {
   peach: ['#ffcfb3', '#ffe4d4', '#ffb592'],
   sky: ['#bfe1ff', '#dcefff', '#9fcdf5'],
   butter: ['#fff0b0', '#fff8d6', '#ffe082'],
+  pine: ['#3f8f4a', '#8cc463', '#2f7a3c'],
+  pineDeep: ['#2f7a3c', '#7fb85a', '#1f5a2f'],
 }
 
 // 平滑的高細分球體，讓樹冠看起來軟綿綿
 const puffGeo = new THREE.IcosahedronGeometry(1, 3)
 const trunkGeo = new THREE.CylinderGeometry(0.55, 1, 1, 8)
+
+/** 松樹用頂點顏色上色；hover 時微微發亮 */
+function pineMat() {
+  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, emissive: new THREE.Color('#4f9a55'), emissiveIntensity: 0, side: THREE.DoubleSide })
+}
 
 function puffMat(color: string) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.95, emissive: new THREE.Color(color), emissiveIntensity: 0 })
@@ -82,6 +106,7 @@ function cloud(rnd: () => number, cx: number, cy: number, size: number): Puff[] 
 
 function buildCanopy(shape: TreeShape, seed: number): { puffs: Puff[]; top: number } {
   const rnd = seeded(seed)
+  if (shape === 'pine') return { puffs: [], top: 2.6 }
   if (shape === 'tall') {
     // 大大的圓樹冠：底下一團大的，上面再疊一團
     return { puffs: [...cloud(rnd, 0, 0.75, 1.05), ...cloud(rnd, 0.15, 1.55, 0.68)], top: 2.3 }
@@ -93,12 +118,12 @@ function Tree({ shape, color, x, z, s, seed }: { shape: TreeShape; color: TreeCo
   const root = useRef<THREE.Group>(null!)
   const { hovered, handlers } = useHover()
   const { ref: canopy, trigger } = useJelly(hovered, 0.34, 1.07)
-  const mats = useMemo(() => PALETTES[color].map(puffMat), [color])
+  const mats = useMemo(() => (shape === 'pine' ? [pineMat()] : PALETTES[color].map(puffMat)), [color, shape])
   useGlow(mats, hovered)
   const { puffs, top } = useMemo(() => buildCanopy(shape, seed), [shape, seed])
   const y = groundHeight(x, z)
   const rotY = useMemo(() => (x * 7.31 + z * 3.17) % (Math.PI * 2), [x, z])
-  const trunkH = shape === 'tall' ? 1.45 : 0.32
+  const trunkH = shape === 'tall' ? 1.45 : shape === 'pine' ? 0.5 : 0.32
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
@@ -138,7 +163,7 @@ function Tree({ shape, color, x, z, s, seed }: { shape: TreeShape; color: TreeCo
   return (
     <group ref={root} position={[x, y - 0.05, z]} rotation={[0, rotY, 0]} scale={s} onClick={onClick} {...handlers}>
       {/* 細細的樹幹，底部微微外擴 */}
-      <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[0, trunkH / 2, 0]} scale={shape === 'tall' ? [0.19, trunkH, 0.19] : [0.13, trunkH, 0.13]} />
+      <mesh geometry={trunkGeo} material={flatMat(shape === 'pine' ? '#8a5034' : '#d9a48a')} position={[0, trunkH / 2, 0]} scale={shape === 'tall' ? [0.19, trunkH, 0.19] : shape === 'pine' ? [0.16, trunkH, 0.16] : [0.13, trunkH, 0.13]} />
       {shape === 'tall' && (
         <>
           <mesh geometry={trunkGeo} material={flatMat('#d9a48a')} position={[0.2, trunkH * 0.72, 0]} rotation={[0, 0, -0.75]} scale={[0.07, 0.5, 0.07]} />
@@ -149,6 +174,7 @@ function Tree({ shape, color, x, z, s, seed }: { shape: TreeShape; color: TreeCo
         {puffs.map((pf, i) => (
           <mesh key={i} geometry={puffGeo} material={mats[pf.m]} position={pf.p} scale={pf.r} />
         ))}
+        {shape === 'pine' && <mesh geometry={pineVariants()[seed % 3]} material={mats[0]} position={[0, -0.22, 0]} scale={0.85} />}
       </group>
     </group>
   )

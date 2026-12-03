@@ -1009,3 +1009,39 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .fishing-hud__main.is-urgent, .catch { animation: none; }
 }
+
+/* ---------- 房子名稱牌（滑鼠移上去時） ---------- */
+.hover-label {
+  position: fixed;
+  z-index: 7;
+  pointer-events: none;
+  margin: -46px 0 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #6b3a52;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(214, 120, 160, 0.25), inset 0 0 0 2px #ffd1e0;
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  user-select: none;
+}
+
+.hover-label.is-on {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.hover-label__icon {
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-label { transition: none; }
+}

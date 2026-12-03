@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Coffee, Croissant, DoorOpen, Fish, House, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
+import { DoorOpen, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
 import type { TimeMode } from '../lib/state'
 import { useApp } from '../lib/store'
 import { player, setActivity, standUp } from '../lib/player'
 import { GenderToggle } from './WardrobePanel'
-import { enterBakery, enterCabin, enterCafe, goFishing } from './Outdoor'
+import { exitChurch } from './ChurchRoom'
 import { exitBakery } from './BakeryRoom'
 import { exitCafe } from './CafeRoom'
 import { exitRoom, wakeUp } from './Room'
@@ -28,6 +28,9 @@ const ACTIVITY_CHIPS = {
   read: { text: '📖 專心看書中', action: '放回書' },
   eat: { text: '🍰 享用點心中', action: null },
   drink: { text: '☕ 慢慢品嚐飲料中…', action: '起身' },
+  pray: { text: '🙏 參加禮拜中…', action: '起身' },
+  relax: { text: '🏖️ 躺在海灘椅上曬太陽～', action: '起身' },
+  rest: { text: '🌿 坐在椅子上休息～', action: '起身' },
 } as const
 
 function finishActivity() {
@@ -48,15 +51,18 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
   const indoor = scene === 'indoor'
   const cafe = scene === 'cafe'
   const bakery = scene === 'bakery'
-  const inside = indoor || cafe || bakery
-  const title = bakery ? { icon: '🥐', text: '麵包店' } : cafe ? { icon: '☕', text: '貓咪咖啡店' } : indoor ? { icon: '🏠', text: '溫馨小木屋' } : { icon: '🌳', text: '森語島' }
-  const hint = bakery
+  const church = scene === 'church'
+  const inside = indoor || cafe || bakery || church
+  const title = church ? { icon: '⛪', text: '森之教堂' } : bakery ? { icon: '🥐', text: '麵包店' } : cafe ? { icon: '☕', text: '貓咪咖啡店' } : indoor ? { icon: '🏠', text: '溫馨小木屋' } : { icon: '🌳', text: '森語島' }
+  const hint = church
+    ? { main: '點長椅坐下來參加禮拜，點祭壇跟牧師羊打招呼！', sub: '點正面的門就能回到小島' }
+    : bakery
     ? { main: '點麵包櫃挑麵包，選好就按「結帳」！', sub: '點右邊的門就能回到小島' }
     : cafe
     ? { main: '點櫃台跟店長貓買飲料，再點桌椅坐下來喝！', sub: '點右邊的門就能回到小島' }
     : indoor
       ? { main: '點衣櫃換裝、小床睡覺、茶几吃點心，點門就能出去！', sub: '書櫃可以看書 · 電腦桌可以打電腦' }
-      : { main: '點草地讓小人物走路，點小木屋、咖啡店或麵包店就能進門！', sub: '走到海邊的木棧道上就可以釣魚 🎣' }
+      : { main: '點草地讓小人物走路，點小屋、咖啡店、麵包店或教堂就能進門！', sub: '走到海邊的木棧道上就可以釣魚 🎣' }
   const chip = activity in ACTIVITY_CHIPS ? ACTIVITY_CHIPS[activity as keyof typeof ACTIVITY_CHIPS] : null
 
   return (
@@ -109,30 +115,11 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
             </div>
           )}
         </div>
-        {inside ? (
-          <button className="toggle-btn door-btn" disabled={fading} onClick={() => (bakery ? exitBakery() : cafe ? exitCafe() : exitRoom())}>
+        {inside && (
+          <button className="toggle-btn door-btn" disabled={fading} onClick={() => (church ? exitChurch() : bakery ? exitBakery() : cafe ? exitCafe() : exitRoom())}>
             <DoorOpen size={16} strokeWidth={2.4} />
             <span>出門去</span>
           </button>
-        ) : (
-          <div className="door-btns">
-            <button className="toggle-btn door-btn" disabled={fading} onClick={() => enterCabin()}>
-              <House size={16} strokeWidth={2.4} />
-              <span>進小屋</span>
-            </button>
-            <button className="toggle-btn door-btn" disabled={fading} onClick={() => enterCafe()}>
-              <Coffee size={16} strokeWidth={2.4} />
-              <span>咖啡店</span>
-            </button>
-            <button className="toggle-btn door-btn" disabled={fading} onClick={() => enterBakery()}>
-              <Croissant size={16} strokeWidth={2.4} />
-              <span>麵包店</span>
-            </button>
-            <button className={`toggle-btn door-btn ${fishing ? 'is-active' : ''}`} disabled={fading} onClick={() => goFishing()}>
-              <Fish size={16} strokeWidth={2.4} />
-              <span>釣魚</span>
-            </button>
-          </div>
         )}
       </nav>
 

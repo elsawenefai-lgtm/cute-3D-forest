@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import { ISLAND_R, PLATEAU, islandRn, plateauFactor } from './islandLayout'
+import { ISLAND_R, islandRn, tierHeight } from './islandLayout'
 
 /** 小島的平均半徑（實際輪廓是不規則的，見 islandLayout） */
 export const ISLAND_RADIUS = ISLAND_R
 
-/** 草地高度：下層柔和起伏、越靠近邊緣越平，加上後方的上層高台 */
+/** 草地高度：柔和起伏、越靠近邊緣越平，加上三層階梯地形 */
 export function groundHeight(x: number, z: number) {
   const rn = islandRn(x, z)
   const fall = Math.max(0, 1 - Math.pow(rn, 6))
@@ -12,7 +12,7 @@ export function groundHeight(x: number, z: number) {
     0.16 * Math.sin(x * 0.8 + 0.5) * Math.cos(z * 0.7 - 0.3) +
     0.1 * Math.sin((x - z) * 1.1) +
     0.07 * Math.cos(x * 1.7 + z * 0.4)
-  return (h + 0.14) * fall + PLATEAU.h * plateauFactor(x, z)
+  return (h + 0.14) * fall + tierHeight(x, z)
 }
 
 /** 決定性雜湊（相同座標 → 相同結果，讓共用頂點一起移動） */

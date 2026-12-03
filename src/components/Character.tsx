@@ -406,14 +406,21 @@ export function Character({ scale, speed, heightAt }: CharacterProps) {
         aBz = 0.42
         aAx = -0.5
         headX = 0.04 - sip * 0.12
+      } else if (act === 'pray') {
+        // 雙手合十、微微低頭
+        aAx = aBx = -1.25
+        aAz = -0.42
+        aBz = 0.42
+        headX = 0.18 + Math.sin(t * 0.8) * 0.03
       } else {
         aAx = aBx = -0.5
         headY = Math.sin(t * 0.6) * 0.2
       }
     } else if (player.pose === 'lie') {
       bob = Math.sin(t * 1.6) * 0.01
-      aAz = 0.2
-      aBz = -0.2
+      aAz = act === 'relax' ? 2.5 : 0.2
+      aBz = act === 'relax' ? -2.5 : -0.2
+      if (act === 'relax') lA = Math.sin(t * 1.2) * 0.12
     } else if (act === 'read') {
       aAx = aBx = -1.15
       aAz = -0.38

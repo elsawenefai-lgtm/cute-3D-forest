@@ -11,6 +11,7 @@ import { CAFE, CAFE_D, CAFE_W, cafePoint } from '../lib/cafeLayout'
 import { canvasTexture, drawPaw, roundRect } from '../lib/textTexture'
 import { emitParticles } from './Particles'
 import { enterCafe } from './Outdoor'
+import { HoverLabel } from './HoverLabel'
 
 const BASE = 0.18
 const WALL_H = 1.8
@@ -244,6 +245,7 @@ export function CatCafe() {
   return (
     <group position={[CAFE.x, y, CAFE.z]} rotation={[0, CAFE.rot, 0]}>
       <group ref={ref} onClick={onClick} {...handlers}>
+        <HoverLabel show={hovered} icon="☕" text="貓咪咖啡店" y={4.0} />
         {/* 地基、牆、粉色腰帶 */}
         <RoundedBox args={[CAFE_W + 0.22, BASE, CAFE_D + 0.22]} radius={0.07} smoothness={2} material={flatMat('#efdde0')} position={[0, BASE / 2, 0]} />
         <RoundedBox args={[CAFE_W, WALL_H, CAFE_D]} radius={0.12} smoothness={3} material={wallMat} position={[0, BASE + WALL_H / 2, 0]} />

@@ -6,7 +6,7 @@ import { isTap, useHover, useJelly } from '../lib/interaction'
 import { emitParticles } from './Particles'
 import { CABIN } from '../lib/cabinLayout'
 import { POND } from './CabinYard'
-import { islandR, occupied } from '../lib/islandLayout'
+import { FOUNTAIN, islandR, occupied } from '../lib/islandLayout'
 
 type V2 = [number, number]
 
@@ -40,6 +40,7 @@ function StonePath() {
       const cols = i % 2 ? [-0.13, 0.13] : [-0.24, 0, 0.24]
       cols.forEach((o) => {
         const j = (rnd() - 0.5) * 0.05
+        if (Math.hypot(cx + px * o - FOUNTAIN.x, cz + pz * o - FOUNTAIN.z) < FOUNTAIN.r + 0.15) return
         list.push({
           x: cx + px * (o + j),
           z: cz + pz * (o + j),
@@ -84,7 +85,7 @@ const ROCKS: [number, number, number, string][] = [
 function Rocks() {
   return (
     <>
-      {ROCKS.map(([x, z, s, c], i) => (
+      {ROCKS.filter(([x, z]) => !occupied(x, z)).map(([x, z, s, c], i) => (
         <mesh key={i} geometry={rockGeo} material={flatMat(c, 0.9)} position={[x, groundHeight(x, z) + s * 0.35, z]} rotation={[i, i * 2.1, 0]} scale={[s, s * 0.75, s]} />
       ))}
     </>
@@ -266,7 +267,7 @@ export function Decorations() {
     <>
       <StonePath />
       <Rocks />
-      {MUSHROOM_GROUPS.map((g, i) => (
+      {MUSHROOM_GROUPS.filter((g) => !occupied(g.x, g.z)).map((g, i) => (
         <MushroomCluster key={i} {...g} />
       ))}
       <Flowers />
