@@ -45,7 +45,7 @@ import {
   tierLevel,
 } from '../lib/islandLayout'
 import { Windmill } from './Landmarks'
-import { Beach, Lounger, Pier, Stairs, beachStairHeight, loungerPose } from './Seaside'
+import { Beach, Lounger, Pier, Stairs, beachStairWalkHeight, loungerPose } from './Seaside'
 import { Church, CHURCH_FRONT, churchPoint } from './Church'
 import { Bench, Fountain, Paths, TierStairs, benchSeat, stairStepHeight } from './Terraces'
 import { Ocean, Seagulls, SmallIslands } from './Ocean'
@@ -93,7 +93,7 @@ const clampIsland = ([x, z]: [number, number]): [number, number] => {
 
 const v3 = ([x, z]: [number, number]) => new THREE.Vector3(x, 0, z)
 /** 木階梯的上下兩端 */
-const STAIR_TOP = () => v3(shorePoint(STAIRS.u0 - 0.35))
+const STAIR_TOP = () => v3(shorePoint(STAIRS.land - 0.35))
 const STAIR_BOTTOM = () => v3(shorePoint(STAIRS.u1 + 0.25))
 
 /** 海邊（沙灘、木階梯、木棧道）算一區，小島草地算另一區 */
@@ -285,7 +285,7 @@ function sameLevel(from: THREE.Vector3, to: THREE.Vector3, level: number): THREE
 /** 每個位置的地面高度：木棧道、木階梯、沙灘、石階、草地 */
 const surfaceHeight = (x: number, z: number) => {
   if (onPier(x, z, 0.12)) return PIER.deckY
-  if (onStairs(x, z, 0.05)) return beachStairHeight(shoreLocal(x, z).u)
+  if (onStairs(x, z, 0.05)) return beachStairWalkHeight(shoreLocal(x, z).u)
   if (beachE(x, z) < 0.95 && !insideIsland(x, z, -0.3)) return sandHeight(x, z)
   const st = stairStep(x, z)
   if (st) return stairStepHeight(st.stair, st.k)
@@ -300,7 +300,7 @@ function walkToTarget(target: THREE.Vector3) {
 /** 釣魚時面向海面（棧道側邊，朝鏡頭這一側） */
 const FISH_FACING = Math.atan2(-SHORE_DIR.z, SHORE_DIR.x)
 /** 木棧道上，底下已經是海水的地方 */
-const FISH_FROM_U = PIER.r0 + 2.0
+const FISH_FROM_U = PIER.r0 + 2.4
 
 function readyToFish() {
   fishFx.facing = FISH_FACING
@@ -343,7 +343,7 @@ function onSandClick(x: number, z: number) {
 
 function onStairClick(x: number, z: number) {
   const { u } = shoreLocal(x, z)
-  walkToTarget(v3(shorePoint(THREE.MathUtils.clamp(u, STAIRS.u0 + 0.1, STAIRS.u1 - 0.1))))
+  walkToTarget(v3(shorePoint(THREE.MathUtils.clamp(u, STAIRS.land + 0.1, STAIRS.u1 - 0.1))))
 }
 
 function onGroundClick(e: ThreeEvent<MouseEvent>) {
@@ -397,7 +397,7 @@ export function Outdoor() {
       walkTo([front], () => later(() => (doors.outdoor.target = 0), 200))
     } else {
       doors.outdoor.value = doors.outdoor.target = 0
-      teleport(new THREE.Vector3(3.3, 0, 2.4), Math.PI / 4)
+      teleport(new THREE.Vector3(4.4, 0, 3.9), Math.PI / 4)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

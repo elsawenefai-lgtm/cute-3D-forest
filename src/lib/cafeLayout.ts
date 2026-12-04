@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import type { DrinkId } from './store'
+import { CAFE } from './islandLayout'
 
-/** 貓咪咖啡店在小島上的位置與朝向（正面朝本地 +z） */
-export const CAFE = { x: 3.9, z: -4.6, rot: -0.1 }
+/** 貓咪咖啡店在小島上的位置與朝向（定義在 islandLayout，這裡轉出去） */
+export { CAFE }
 export const CAFE_W = 2.6
 export const CAFE_D = 2.0
 

@@ -8,14 +8,14 @@ import { showToast } from '../lib/store'
 import { sceneState } from '../lib/state'
 import { emitParticles } from './Particles'
 import { CABIN, cabinPoint } from '../lib/cabinLayout'
+import { CABIN_POND } from '../lib/islandLayout'
 import { TREES } from './Trees'
 
 /* 小屋周圍的庭院：信箱、圍籬、花叢、小水池、落葉 */
 
 const FENCE_R = 1.85
 /** 小池塘（小島座標） */
-const pondCenter = cabinPoint(-2.15, 1.3)
-export const POND = { x: pondCenter.x, z: pondCenter.z, r: 0.58 }
+export const POND = { x: CABIN_POND.x, z: CABIN_POND.z, r: 0.58 }
 /** 小屋 + 圍籬一起當成角色要繞開的範圍 */
 export const YARD_R = 1.55
 

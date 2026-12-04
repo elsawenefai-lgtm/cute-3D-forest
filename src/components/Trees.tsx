@@ -15,19 +15,20 @@ const pine = (x: number, z: number, s = 1, deep = false): TreeDef => ({ shape: '
 
 export const TREES: TreeDef[] = [
   // 第 3 層：棉花糖樹（咖啡店前面不放樹，改放在咖啡店後方）
-  { shape: 'short', color: 'butter', x: -4.0, z: 0.6, s: 0.85 },
+  { shape: 'short', color: 'butter', x: -2.2, z: 4.6, s: 0.85 },
   { shape: 'short', color: 'mint', x: 0.9, z: 5.7, s: 0.8 },
   { shape: 'short', color: 'peach', x: -0.9, z: 6.6, s: 0.72 },
   { shape: 'short', color: 'lavender', x: 4.0, z: 5.0, s: 0.78 },
-  { shape: 'short', color: 'butter', x: 1.7, z: -3.9, s: 0.75 },
+  // 教堂石階旁邊（不擋住石階入口）
+  { shape: 'short', color: 'butter', x: 3.1, z: -4.7, s: 0.75 },
   { shape: 'short', color: 'lavender', x: 6.6, z: 6.2, s: 0.8 },
   { shape: 'short', color: 'butter', x: 2.6, z: 9.0, s: 0.78 },
   { shape: 'short', color: 'sky', x: -1.4, z: 9.2, s: 0.8 },
-  { shape: 'short', color: 'pink', x: -5.6, z: 7.0, s: 0.75 },
+  { shape: 'short', color: 'pink', x: -6.4, z: 9.0, s: 0.75 },
   // 咖啡店後方
-  { shape: 'tall', color: 'sky', x: 4.6, z: -7.6, s: 0.95 },
-  { shape: 'short', color: 'peach', x: 6.6, z: -6.6, s: 0.8 },
-  { shape: 'tall', color: 'mint', x: 6.4, z: -7.2, s: 0.95 },
+  { shape: 'tall', color: 'sky', x: 5.9, z: -4.8, s: 0.95 },
+  { shape: 'short', color: 'peach', x: 7.7, z: -5.4, s: 0.8 },
+  { shape: 'tall', color: 'mint', x: 6.4, z: -7.0, s: 0.95 },
   // 第 2 層：右後方的粉彩樹
   { shape: 'tall', color: 'lavender', x: 1.6, z: -8.0, s: 0.9 },
   { shape: 'short', color: 'pink', x: 2.6, z: -7.5, s: 0.8 },
@@ -50,9 +51,14 @@ export const TREES: TreeDef[] = [
   pine(8.6, 1.8, 0.9),
   pine(-1.0, 8.6, 0.85, true),
   pine(5.4, 6.8, 0.95),
-  pine(-6.0, 6.8, 0.9, true),
-  pine(9.6, -2.8, 1.0, true),
-  pine(8.8, -5.0, 0.9),
+  pine(-7.0, 6.6, 0.9, true),
+  pine(10.6, -3.4, 1.0, true),
+  pine(9.2, -5.6, 0.9),
+  // 小島變大後，外圍多種幾棵
+  pine(11.6, 0.6, 0.95, true),
+  { shape: 'short', color: 'mint', x: 3.6, z: 10.2, s: 0.8 },
+  { shape: 'short', color: 'peach', x: 7.6, z: 8.2, s: 0.78 },
+  pine(4.4, -9.6, 0.95, true),
 ]
 
 /** 每種顏色三個層次：主色 / 亮部 / 暗部 */

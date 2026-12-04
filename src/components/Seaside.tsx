@@ -13,8 +13,8 @@ const SHORE_ROT = -Math.atan2(SHORE_DIR.z, SHORE_DIR.x)
 const ball = new THREE.SphereGeometry(1, 18, 12)
 const halfBall = new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2)
 
-/** 木階梯上下兩端的高度 */
-export const STAIR_Y0 = groundHeight(...shorePoint(STAIRS.u0))
+/** 木階梯上下兩端的高度：上端是草地上的平台（比草地高一點點），下端是沙子 */
+export const STAIR_Y0 = Math.max(groundHeight(...shorePoint(STAIRS.land)), groundHeight(...shorePoint(STAIRS.land, 0.4)), groundHeight(...shorePoint(STAIRS.land, -0.4))) + 0.03
 export const STAIR_Y1 = sandHeight(...shorePoint(STAIRS.u1))
 
 /* ---------------- 小沙灘 ---------------- */
@@ -93,8 +93,8 @@ export function Beach({ onSandClick }: { onSandClick?: (x: number, z: number) =>
     }
     return {
       umbrella: at(LOUNGER.u - BEACH.u - 0.2, LOUNGER.v + 0.85),
-      stars: [at(0.9, -1.8), at(1.6, 0.8)],
-      shells: [at(0.3, -3.4), at(-0.5, -2.4), at(1.3, 1.6), at(0.5, 0.9)],
+      stars: [at(1.0, -2.3), at(2.0, 1.0), at(-0.4, -4.2)],
+      shells: [at(0.4, -4.3), at(-0.6, -3.0), at(1.6, 2.0), at(0.6, 1.1)],
     }
   }, [])
   const { handlers } = useHover()
@@ -147,9 +147,30 @@ export function beachStairHeight(u: number) {
   return STAIR_Y0 - ((i + 1) * (STAIR_Y0 - STAIR_Y1)) / (steps + 1)
 }
 
+/**
+ * 小人物在木階梯上的高度：沿著每一階踏板中心連成的斜線平滑地往下走，
+ * 不會一階一階突然掉下去（腳底跟踏板最多差半階）。
+ */
+export function beachStairWalkHeight(u: number) {
+  const { u0, u1, steps } = STAIRS
+  const du = (u1 - u0) / steps
+  const first = u0 + du / 2
+  const last = u1 - du / 2
+  if (u <= first) {
+    // 平台 → 第一階：在平台邊緣前後慢慢降下去
+    const k = THREE.MathUtils.smoothstep(u, u0 - du / 2, first)
+    return THREE.MathUtils.lerp(STAIR_Y0, beachStairHeight(first), k)
+  }
+  if (u >= last) {
+    const k = THREE.MathUtils.smoothstep(u, last, u1 + du / 2)
+    return THREE.MathUtils.lerp(beachStairHeight(last), STAIR_Y1, k)
+  }
+  return THREE.MathUtils.lerp(beachStairHeight(first), beachStairHeight(last), (u - first) / (last - first))
+}
+
 export function Stairs({ onStairClick }: { onStairClick?: (x: number, z: number) => void }) {
   const root = useRef<THREE.Group>(null!)
-  const { u0, u1, half, steps } = STAIRS
+  const { land, u0, u1, half, steps } = STAIRS
   const du = (u1 - u0) / steps
   const { handlers } = useHover()
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -172,10 +193,20 @@ export function Stairs({ onStairClick }: { onStairClick?: (x: number, z: number)
   return (
     <group ref={root}>
       <group rotation={[0, SHORE_ROT, 0]}>
-        {/* 最上面的平台（在草地上） */}
-        <mesh material={flatMat(WOOD_LIGHT)} position={[u0 - 0.3, STAIR_Y0 - 0.04, 0]} onClick={onClick} {...handlers}>
-          <boxGeometry args={[0.7, 0.1, half * 2]} />
-        </mesh>
+        {/* 最上面的平台：從草地一路蓋到岩壁外緣，下面用木箱撐住，跟第一階接在一起 */}
+        <group onClick={onClick} {...handlers}>
+          <mesh material={flatMat(WOOD_LIGHT)} position={[(land + u0) / 2, STAIR_Y0 - 0.04, 0]}>
+            <boxGeometry args={[u0 - land + 0.03, 0.08, half * 2]} />
+          </mesh>
+          <mesh material={flatMat(WOOD_DARK)} position={[(land + u0) / 2 + 0.05, (STAIR_Y0 - 0.08 + SEA_Y - 0.25) / 2, 0]}>
+            <boxGeometry args={[u0 - land - 0.1, STAIR_Y0 - 0.08 - (SEA_Y - 0.25), half * 2 - 0.1]} />
+          </mesh>
+          {[-1, 1].map((s) => (
+            <mesh key={s} material={flatMat(WOOD)} position={[(land + u0) / 2, (STAIR_Y0 + 0.04 + SEA_Y - 0.25) / 2, s * (half + 0.03)]}>
+              <boxGeometry args={[u0 - land + 0.03, STAIR_Y0 + 0.04 - (SEA_Y - 0.25), 0.06]} />
+            </mesh>
+          ))}
+        </group>
         <group onClick={onClick} {...handlers}>
           {treads.map((t) => (
             <group key={t.i}>
@@ -198,11 +229,15 @@ export function Stairs({ onStairClick }: { onStairClick?: (x: number, z: number)
                 <boxGeometry args={[du + 0.03, t.h + 0.1, 0.06]} />
               </mesh>
             ))}
-            {[u0 - 0.15, u0 + (u1 - u0) / 2, u1 - 0.05].map((u) => (
+            {[land + 0.1, u0, u0 + (u1 - u0) / 2, u1 - 0.05].map((u) => (
               <mesh key={u} material={flatMat(WOOD_DARK)} position={[u, railTop(u) - 0.28, s * (half + 0.03)]}>
                 <boxGeometry args={[0.08, 0.6, 0.08]} />
               </mesh>
             ))}
+            {/* 平台上的水平扶手 */}
+            <mesh material={flatMat(WOOD_LIGHT)} position={[(land + 0.1 + u0) / 2, STAIR_Y0 + 0.6, s * (half + 0.03)]}>
+              <boxGeometry args={[u0 - land - 0.1 + 0.04, 0.06, 0.08]} />
+            </mesh>
             {treads.slice(0, -1).map((t, i) => {
               const a = treads[i]
               const b = treads[i + 1]
@@ -216,7 +251,7 @@ export function Stairs({ onStairClick }: { onStairClick?: (x: number, z: number)
           </group>
         ))}
         {/* 階梯頂端的小燈 */}
-        <group position={[u0 - 0.5, groundHeight(...shorePoint(u0 - 0.5, half + 0.3)) - 0.02, half + 0.3]}>
+        <group position={[land - 0.15, groundHeight(...shorePoint(land - 0.15, half + 0.3)) - 0.02, half + 0.3]}>
           <Lantern height={0.75} lightOn />
         </group>
       </group>

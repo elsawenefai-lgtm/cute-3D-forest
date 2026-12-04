@@ -16,7 +16,7 @@ export const PATH_START: V2 = [
   CABIN.x + Math.sin(CABIN.rot) * 1.35,
   CABIN.z + Math.cos(CABIN.rot) * 1.35,
 ]
-export const PATH_END: V2 = [2.7, 3.7]
+export const PATH_END: V2 = [FOUNTAIN.x - 1.75, FOUNTAIN.z - 1.0]
 
 const pebbleGeo = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)
 const PEBBLES = ['#f9c6d8', '#dccbf6', '#fbe9d4', '#c9e1f7', '#f6d3e6', '#e6dcf7']

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { flatMat, groundHeight, seeded } from '../lib/terrain'
 import { isTap, useHover, useJelly } from '../lib/interaction'
 import { showToast } from '../lib/store'
-import { FOUNTAIN, TIER1_ROUTE, TIER2_ROUTE, TIER_STAIRS, stairEnds, stairStep, tierLevels, type TierStair } from '../lib/islandLayout'
+import { FOUNTAIN, STAIRS, shorePoint, TIER1_ROUTE, TIER2_ROUTE, TIER_STAIRS, stairEnds, stairStep, tierLevels, type TierStair } from '../lib/islandLayout'
 import { BAKERY_D, bakeryPoint } from '../lib/bakeryLayout'
 import { CAFE_D, cafePoint } from '../lib/cafeLayout'
 import { emitParticles } from './Particles'
@@ -104,13 +104,13 @@ const PATHS: [number, number][][] = (() => {
     // 第 2 層：風車石階下來 → 沿著台地 → 教堂門口 → 往下的石階
     [upper.bottom, ...TIER2_ROUTE.slice(1, 5), church.top],
     // 第 3 層：教堂石階下來 → 噴水池
-    [church.bottom, [1.25, -2.6], [FOUNTAIN.x + 0.9, FOUNTAIN.z - 1.15]],
+    [church.bottom, [1.5, -1.8], [FOUNTAIN.x + 0.3, FOUNTAIN.z - 1.3]],
     // 噴水池 → 麵包店
-    [[FOUNTAIN.x - 1.2, FOUNTAIN.z + 0.9], [-1.2, 4.6], [bakeryFront.x, bakeryFront.z]],
+    [[FOUNTAIN.x - 1.2, FOUNTAIN.z + 0.9], [-1.0, 5.6], [bakeryFront.x, bakeryFront.z]],
     // 噴水池 → 咖啡店
-    [[FOUNTAIN.x + 1.3, FOUNTAIN.z - 0.4], [3.3, -0.6], [cafeFront.x, cafeFront.z]],
+    [[FOUNTAIN.x + 1.3, FOUNTAIN.z - 0.4], [4.8, 0.9], [cafeFront.x, cafeFront.z]],
     // 噴水池 → 海邊的木階梯
-    [[FOUNTAIN.x + 1.35, FOUNTAIN.z + 0.5], [5.6, 2.9], [8.6, 3.9], [10.9, 4.85]],
+    [[FOUNTAIN.x + 1.35, FOUNTAIN.z + 0.5], [6.4, 3.9], [9.6, 4.9], shorePoint(STAIRS.land - 0.3)],
   ]
 })()
 

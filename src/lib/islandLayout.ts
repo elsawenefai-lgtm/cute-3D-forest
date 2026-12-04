@@ -1,7 +1,7 @@
 /** 小島的形狀、三層階梯地形、沙灘、木棧道、各建築的位置（獨立模組，terrain 也會用到，所以不能 import 其他元件） */
 
 /** 小島的平均半徑（實際形狀見 islandR） */
-export const ISLAND_R = 12
+export const ISLAND_R = 13.5
 /** 每一層的高度（第 3 層草地 y ≈ 0，離海面也是這個高度） */
 export const TIER_H = 1.1
 /** 海平面高度 */
@@ -153,13 +153,25 @@ export const WINDMILL_BENCH = { x: -5.95, z: 2.2, rot: Math.PI / 2 + 0.5 }
 /** 教堂：在第 2 層，咖啡店的左後方，正面朝向鏡頭 */
 export const CHURCH = { x: -2.8, z: -7.9, rot: Math.PI / 4, w: 2.2, d: 3.0, r: 2.0 }
 
+/* 第 3 層的三棟建築彼此拉開距離：小屋在左後、咖啡店在右側、麵包店在左前 */
+
+/** 小木屋 */
+export const CABIN = { x: -2.6, z: -0.6, rot: Math.PI / 4 }
+/** 小屋旁的小池塘（小屋本地座標 -2.15, 1.3） */
+export const CABIN_POND = {
+  x: CABIN.x - 2.15 * Math.cos(CABIN.rot) + 1.3 * Math.sin(CABIN.rot),
+  z: CABIN.z + 2.15 * Math.sin(CABIN.rot) + 1.3 * Math.cos(CABIN.rot),
+}
+/** 貓咪咖啡店（正面朝本地 +z） */
+export const CAFE = { x: 7.4, z: -2.4, rot: 0.35 }
+
 /** 麵包店：第 3 層左前方 */
-export const BAKERY = { x: -3.6, z: 6.8, rot: Math.PI / 4, r: 1.65 }
+export const BAKERY = { x: -4.4, z: 7.6, rot: Math.PI / 4, r: 1.65 }
 
 /** 景觀噴水池：小島中間 */
-export const FOUNTAIN = { x: 1.0, z: 1.5, r: 1.15 }
+export const FOUNTAIN = { x: 1.6, z: 2.2, r: 1.15 }
 /** 噴水池旁的小椅子 */
-export const FOUNTAIN_BENCH = { x: 2.15, z: 2.75, rot: Math.PI + Math.PI / 4 + 0.15 }
+export const FOUNTAIN_BENCH = { x: FOUNTAIN.x + 1.15, z: FOUNTAIN.z + 1.25, rot: Math.PI + Math.PI / 4 + 0.15 }
 
 /* ---------------- 沙灘、木階梯、木棧道（都在同一個方向上） ---------------- */
 
@@ -177,7 +189,7 @@ export function shorePoint(u: number, v = 0): [number, number] {
 }
 
 /** 小沙灘：橢圓形，ar = 沿方向的半徑、at = 橫向半徑 */
-export const BEACH = { angle: SHORE_ANGLE, u: SHORE_R + 1.9, ar: 3.0, at: 4.8 }
+export const BEACH = { angle: SHORE_ANGLE, u: SHORE_R + 2.4, ar: 3.9, at: 6.4 }
 /** 沙灘的海岸線在橢圓的這個比例 */
 export const BEACH_WATER_E = 0.79
 
@@ -192,12 +204,16 @@ export function sandHeight(x: number, z: number) {
   return SEA_Y + 0.25 - 0.4 * e * e
 }
 
-/** 木階梯：從小島第 3 層走下沙灘 */
-export const STAIRS = { u0: SHORE_R - 0.55, u1: SHORE_R + 1.35, half: 0.5, steps: 8 }
+/**
+ * 木階梯：從小島第 3 層走下沙灘。
+ * land ~ u0 是草地上的平台（一路蓋到岩壁外緣），u0 ~ u1 才是往下的踏板，
+ * 第一階從岩壁外面開始，不會埋進草地裡看起來斷掉。
+ */
+export const STAIRS = { land: SHORE_R - 0.85, u0: SHORE_R + 0.28, u1: SHORE_R + 2.2, half: 0.55, steps: 8 }
 /** 木棧道：從沙灘延伸到海上 */
-export const PIER = { angle: SHORE_ANGLE, r0: SHORE_R + 2.6, r1: SHORE_R + 8.2, half: 0.55, deckY: SEA_Y + 0.48 }
+export const PIER = { angle: SHORE_ANGLE, r0: SHORE_R + 3.3, r1: SHORE_R + 9.6, half: 0.55, deckY: SEA_Y + 0.48 }
 /** 海灘傘旁的躺椅（沿方向 u、橫向 v） */
-export const LOUNGER = { u: SHORE_R + 1.55, v: 2.3, len: 1.15 }
+export const LOUNGER = { u: SHORE_R + 2.1, v: 2.7, len: 1.15 }
 
 /** 是否站在木棧道的可走範圍內 */
 export function onPier(x: number, z: number, margin = 0) {
@@ -207,7 +223,7 @@ export function onPier(x: number, z: number, margin = 0) {
 /** 是否在木階梯上 */
 export function onStairs(x: number, z: number, margin = 0) {
   const { u, v } = shoreLocal(x, z)
-  return u > STAIRS.u0 - margin && u < STAIRS.u1 + margin && Math.abs(v) < STAIRS.half - 0.1 + margin
+  return u > STAIRS.land - margin && u < STAIRS.u1 + margin && Math.abs(v) < STAIRS.half - 0.1 + margin
 }
 /** 是否在可以走的沙灘上 */
 export function onBeach(x: number, z: number) {
@@ -222,6 +238,9 @@ export function occupied(x: number, z: number, pad = 0) {
   if (Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < FOUNTAIN.r + 0.35 + pad) return true
   if (Math.hypot(x - FOUNTAIN_BENCH.x, z - FOUNTAIN_BENCH.z) < 0.5 + pad) return true
   if (Math.hypot(x - WINDMILL_BENCH.x, z - WINDMILL_BENCH.z) < 0.5 + pad) return true
+  if (Math.hypot(x - CABIN.x, z - CABIN.z) < 2.0 + pad) return true
+  if (Math.hypot(x - CABIN_POND.x, z - CABIN_POND.z) < 0.85 + pad) return true
+  if (Math.hypot(x - CAFE.x, z - CAFE.z) < 1.9 + pad) return true
   // 斷崖、石階
   const { l2, l1 } = tierLevels(x, z)
   if ((l2 > 0.03 && l2 < 0.97) || (l1 > 0.03 && l1 < 0.97)) return true
@@ -234,5 +253,5 @@ export function occupied(x: number, z: number, pad = 0) {
     if (k > -0.3 && k < 1.3 && lat < s.hw + 0.4 + pad) return true
   }
   const { u, v } = shoreLocal(x, z)
-  return u > STAIRS.u0 - 0.6 - pad && Math.abs(v) < STAIRS.half + 0.4 + pad
+  return u > STAIRS.land - 0.4 - pad && Math.abs(v) < STAIRS.half + 0.4 + pad
 }

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { DoorOpen, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { DoorOpen, Menu, Moon, MousePointerClick, Pause, RotateCw, Sparkles, Sun, Sunset, User, X } from 'lucide-react'
 import type { TimeMode } from '../lib/state'
 import { useApp } from '../lib/store'
 import { player, setActivity, standUp } from '../lib/player'
@@ -8,6 +8,7 @@ import { exitChurch } from './ChurchRoom'
 import { exitBakery } from './BakeryRoom'
 import { exitCafe } from './CafeRoom'
 import { exitRoom, wakeUp } from './Room'
+import { WeatherBox } from './Weather'
 
 interface UIProps {
   mode: TimeMode
@@ -48,6 +49,18 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
   const panelOpen = useApp((s) => s.panel !== 'none')
   const fishing = useApp((s) => s.fishPhase !== 'off')
   const [charOpen, setCharOpen] = useState(false)
+  /** 手機版：右上角漢堡選單是否展開 */
+  const [menuOpen, setMenuOpen] = useState(false)
+  const topRef = useRef<HTMLDivElement>(null)
+  // 點選單外面（例如點畫面走路）就把選單收起來
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e: PointerEvent) => {
+      if (!topRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [menuOpen])
   const indoor = scene === 'indoor'
   const cafe = scene === 'cafe'
   const bakery = scene === 'bakery'
@@ -75,7 +88,11 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
         </div>
       </header>
 
-      <nav className="controls glass" aria-label="場景控制">
+      <div className="topright" ref={topRef}>
+      <button className={`menu-btn glass ${menuOpen ? 'is-open' : ''}`} onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="scene-controls" aria-label={menuOpen ? '關閉選單' : '開啟選單'}>
+        {menuOpen ? <X size={20} strokeWidth={2.6} /> : <Menu size={20} strokeWidth={2.6} />}
+      </button>
+      <nav id="scene-controls" className={`controls glass ${menuOpen ? 'is-open' : ''}`} aria-label="場景控制">
         <div className="segmented" role="radiogroup" aria-label="時間">
           {MODES.map(({ id, label, Icon }) => (
             <button
@@ -122,6 +139,8 @@ export function UI({ mode, onModeChange, autoRotate, onAutoRotateChange }: UIPro
           </button>
         )}
       </nav>
+      <WeatherBox />
+      </div>
 
       {chip && !panelOpen && (
         <div className="activity glass" role="status">
